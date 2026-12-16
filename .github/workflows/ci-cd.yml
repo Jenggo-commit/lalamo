@@ -109,9 +109,6 @@ jobs:
           name: lalamo-windows
           path: release-assets/windows
 
-      - name: Zip Windows build
-        run: cd release-assets && zip -r lalamo-windows.zip windows
-
       - name: Download Android APK
         uses: actions/download-artifact@v4
         with:
@@ -122,5 +119,5 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: |
-            release-assets/lalamo-windows.zip
+            release-assets/windows/**/*.exe
             release-assets/*.apk
