@@ -1,0 +1,174 @@
+import json
+import random
+import re
+from collections import Counter
+from dataclasses import dataclass
+from typing import Any
+import httpx
+
+STOPWORDS = {
+    "the", "and", "for", "that", "this", "with", "from", "are", "was", "were",
+    "have", "has", "had", "not", "but", "they", "their", "there", "which",
+    "will", "would", "can", "could", "should", "into", "about", "than", "then",
+    "them", "these", "those", "such", "also", "more", "most", "other", "some",
+    "only", "over", "each", "when", "where", "while", "what", "who", "how",
+    "been", "being", "its", "one", "two", "use", "used", "using", "may",
+}
+
+
+@dataclass
+class ReviewerData:
+    summary: list[str]
+    flashcards: list[dict[str, str]]
+    quiz: list[dict[str, Any]]
+    engine: str
+
+
+def _split_sentences(text: str) -> list[str]:
+    raw = re.split(r"(?<=[.!?])\s+", text)
+    return [s.strip() for s in raw if len(s.strip()) > 35 and len(s.strip()) < 320]
+
+
+def _word_frequencies(text: str) -> Counter[str]:
+    words = re.findall(r"\b[a-zA-Z]{4,}\b", text.lower())
+    return Counter(w for w in words if w not in STOPWORDS)
+
+
+def _generate_offline_nlp(text: str, max_items: int = 10) -> ReviewerData:
+    sentences = _split_sentences(text)
+    if not sentences:
+        return ReviewerData(
+            summary=["Not enough readable text found in this PDF."],
+            flashcards=[{"question": "No content", "answer": "Try a text-based PDF."}],
+            quiz=[],
+            engine="Offline NLP",
+        )
+
+    freq = _word_frequencies(text)
+    scored: list[tuple[float, int, str]] = []
+    for idx, sent in enumerate(sentences):
+        words = re.findall(r"\b[a-zA-Z]{4,}\b", sent.lower())
+        if not words:
+            continue
+        score = sum(freq[w] for w in words if w not in STOPWORDS) / (len(words) ** 0.6)
+        scored.append((score, idx, sent))
+
+    scored.sort(key=lambda x: x[0], reverse=True)
+    top_summary_indices = sorted(idx for _, idx, _ in scored[: min(6, len(scored))])
+    summary = [sentences[i] for i in top_summary_indices]
+
+    # Flashcards: prefer definition-style sentences ("X is ...", "X refers to ...", "X: ...")
+    flashcards: list[dict[str, str]] = []
+    used_sentences: set[str] = set()
+    def_pattern = re.compile(
+        r"^([A-Z][A-Za-z0-9\s\-]{2,45}?)\s+(?:is defined as|refers to|means|is a|is the|are)\s+(.+)$"
+    )
+
+    for _, _, sent in scored:
+        if len(flashcards) >= max_items:
+            break
+        match = def_pattern.match(sent)
+        if match:
+            term, definition = match.group(1).strip(), match.group(2).strip()
+            flashcards.append({"question": f"What is {term}?", "answer": definition})
+            used_sentences.add(sent)
+
+    # Fill remaining flashcards with key-concept cloze cards
+    vocab_pool = [w for w, _ in freq.most_common(60)]
+    for _, _, sent in scored:
+        if len(flashcards) >= max_items:
+            break
+        if sent in used_sentences:
+            continue
+        candidates = [
+            w for w in re.findall(r"\b[a-zA-Z]{5,}\b", sent)
+            if w.lower() not in STOPWORDS and w.lower() in freq
+        ]
+        if not candidates:
+            continue
+        target = max(candidates, key=lambda w: freq[w.lower()])
+        masked = re.sub(rf"\b{re.escape(target)}\b", "_____", sent, count=1)
+        flashcards.append({"question": f"Fill in the blank:\n{masked}", "answer": target})
+        used_sentences.add(sent)
+
+    # Multiple-choice quiz
+    quiz: list[dict[str, Any]] = []
+    rng = random.Random(42)
+    for _, _, sent in scored:
+        if len(quiz) >= max_items:
+            break
+        candidates = [
+            w for w in re.findall(r"\b[a-zA-Z]{5,}\b", sent)
+            if w.lower() not in STOPWORDS
+        ]
+        if not candidates:
+            continue
+        answer = max(candidates, key=lambda w: freq.get(w.lower(), 0))
+        distractors = [
+            w for w in vocab_pool
+            if w.lower() != answer.lower() and abs(len(w) - len(answer)) <= 4
+        ]
+        if len(distractors) < 3:
+            distractors = [w for w in vocab_pool if w.lower() != answer.lower()]
+        if len(distractors) < 3:
+            continue
+
+        chosen_distractors = rng.sample(distractors, 3)
+        options = [answer] + [d.capitalize() if answer[0].isupper() else d for d in chosen_distractors]
+        rng.shuffle(options)
+        prompt = re.sub(rf"\b{re.escape(answer)}\b", "_____", sent, count=1)
+        quiz.append(
+            {
+                "question": prompt,
+                "options": options,
+                "answer": answer,
+            }
+        )
+
+    return ReviewerData(
+        summary=summary,
+        flashcards=flashcards,
+        quiz=quiz,
+        engine="Offline NLP",
+    )
+
+
+def _try_ollama(text: str, model: str = "llama3.2") -> ReviewerData | None:
+    """Optionally use a local Ollama instance if running; return None otherwise."""
+    snippet = text[:8000]
+    prompt = (
+        "You are a study assistant. Based ONLY on the text below, return valid JSON with keys: "
+        '"summary" (list of 5 concise bullet strings), '
+        '"flashcards" (list of 6 objects with "question" and "answer"), and '
+        '"quiz" (list of 5 objects with "question", "options" (4 strings), and "answer" (must match one option)).\n\n'
+        f"TEXT:\n{snippet}"
+    )
+    try:
+        resp = httpx.post(
+            "http://localhost:11434/api/generate",
+            json={"model": model, "prompt": prompt, "stream": False, "format": "json"},
+            timeout=25.0,
+        )
+        if resp.status_code != 200:
+            return None
+        raw = resp.json().get("response", "")
+        data = json.loads(raw)
+        if not all(k in data for k in ("summary", "flashcards", "quiz")):
+            return None
+        return ReviewerData(
+            summary=list(data["summary"]),
+            flashcards=list(data["flashcards"]),
+            quiz=list(data["quiz"]),
+            engine=f"Local Ollama ({model})",
+        )
+    except Exception:
+        return None
+
+
+def generate_reviewer(text: str, use_ollama: bool = False) -> ReviewerData:
+    """Generate a reviewer offline using Ollama (if enabled & running) or built-in NLP."""
+    if use_ollama:
+        ollama_result = _try_ollama(text)
+        if ollama_result is not None:
+            return ollama_result
+    return _generate_offline_nlp(text)

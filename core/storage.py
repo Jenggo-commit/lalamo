@@ -1,0 +1,92 @@
+import json
+import sqlite3
+from pathlib import Path
+from typing import Any
+
+
+DB_PATH = Path(__file__).resolve().parent.parent / "reviewer_data.db"
+
+
+def get_connection() -> sqlite3.Connection:
+    conn = sqlite3.connect(str(DB_PATH))
+    conn.row_factory = sqlite3.Row
+    return conn
+
+
+def init_db() -> None:
+    with get_connection() as conn:
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS decks (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                title TEXT NOT NULL,
+                source_file TEXT NOT NULL,
+                page_count INTEGER NOT NULL,
+                summary_json TEXT NOT NULL,
+                flashcards_json TEXT NOT NULL,
+                quiz_json TEXT NOT NULL,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+            """
+        )
+        conn.commit()
+
+
+def save_deck(
+    title: str,
+    source_file: str,
+    page_count: int,
+    summary: list[str],
+    flashcards: list[dict[str, str]],
+    quiz: list[dict[str, Any]],
+) -> int:
+    init_db()
+    with get_connection() as conn:
+        cursor = conn.execute(
+            """
+            INSERT INTO decks (title, source_file, page_count, summary_json, flashcards_json, quiz_json)
+            VALUES (?, ?, ?, ?, ?, ?)
+            """,
+            (
+                title,
+                source_file,
+                page_count,
+                json.dumps(summary),
+                json.dumps(flashcards),
+                json.dumps(quiz),
+            ),
+        )
+        conn.commit()
+        return int(cursor.lastrowid)
+
+
+def list_decks() -> list[dict[str, Any]]:
+    init_db()
+    with get_connection() as conn:
+        rows = conn.execute(
+            "SELECT id, title, source_file, page_count, summary_json, flashcards_json, quiz_json, created_at "
+            "FROM decks ORDER BY id DESC"
+        ).fetchall()
+
+    decks: list[dict[str, Any]] = []
+    for row in rows:
+        decks.append(
+            {
+                "id": row["id"],
+                "title": row["title"],
+                "source_file": row["source_file"],
+                "page_count": row["page_count"],
+                "summary": json.loads(row["summary_json"]),
+                "flashcards": json.loads(row["flashcards_json"]),
+                "quiz": json.loads(row["quiz_json"]),
+                "created_at": row["created_at"],
+            }
+        )
+    return decks
+
+
+def delete_deck(deck_id: int) -> None:
+    init_db()
+    with get_connection() as conn:
+        conn.execute("DELETE FROM decks WHERE id = ?", (deck_id,))
+        conn.commit()

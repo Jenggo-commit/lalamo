@@ -1,0 +1,379 @@
+import flet as ft
+from core.pdf_parser import extract_pdf_text
+from core.reviewer_gen import generate_reviewer
+from core.storage import delete_deck, init_db, list_decks, save_deck
+
+
+def main(page: ft.Page) -> None:
+    init_db()
+    page.title = "Lalamo"
+    page.theme_mode = ft.ThemeMode.DARK
+    page.padding = 20
+    page.window_width = 1000
+    page.window_height = 720
+
+    state = {
+        "decks": list_decks(),
+        "active_deck": None,
+        "card_index": 0,
+        "show_answer": False,
+        "quiz_index": 0,
+        "quiz_score": 0,
+        "quiz_answered": False,
+    }
+    if state["decks"]:
+        state["active_deck"] = state["decks"][0]
+
+    use_ollama_switch = ft.Switch(label="Use Local Ollama (if running)", value=False)
+    status_text = ft.Text("Drop or pick a PDF to generate an offline reviewer.", color=ft.Colors.GREY_400)
+    progress_ring = ft.ProgressRing(visible=False, width=20, height=20)
+
+    decks_column = ft.Column(spacing=6, scroll=ft.ScrollMode.AUTO, expand=True)
+    study_area = ft.Column(expand=True, spacing=12)
+
+    def refresh_decks_list() -> None:
+        decks_column.controls.clear()
+        if not state["decks"]:
+            decks_column.controls.append(
+                ft.Text("No saved reviewers yet.", color=ft.Colors.GREY_500, size=13)
+            )
+        for deck in state["decks"]:
+            is_active = state["active_deck"] and state["active_deck"]["id"] == deck["id"]
+            decks_column.controls.append(
+                ft.Container(
+                    content=ft.Row(
+                        [
+                            ft.Column(
+                                [
+                                    ft.Text(
+                                        deck["title"],
+                                        weight=ft.FontWeight.BOLD,
+                                        max_lines=1,
+                                        overflow=ft.TextOverflow.ELLIPSIS,
+                                    ),
+                                    ft.Text(
+                                        f"{deck['page_count']} pages • {len(deck['flashcards'])} cards",
+                                        size=11,
+                                        color=ft.Colors.GREY_400,
+                                    ),
+                                ],
+                                expand=True,
+                                spacing=2,
+                            ),
+                            ft.IconButton(
+                                icon=ft.Icons.DELETE_OUTLINE,
+                                icon_size=18,
+                                tooltip="Delete",
+                                on_click=lambda e, d_id=deck["id"]: on_delete_deck(d_id),
+                            ),
+                        ],
+                        alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                    ),
+                    padding=10,
+                    border_radius=8,
+                    bgcolor=ft.Colors.BLUE_GREY_800 if is_active else ft.Colors.BLUE_GREY_900,
+                    on_click=lambda e, d=deck: select_deck(d),
+                )
+            )
+        page.update()
+
+    def select_deck(deck: dict) -> None:
+        state["active_deck"] = deck
+        state["card_index"] = 0
+        state["show_answer"] = False
+        state["quiz_index"] = 0
+        state["quiz_score"] = 0
+        state["quiz_answered"] = False
+        refresh_decks_list()
+        render_study_area()
+
+    def on_delete_deck(deck_id: int) -> None:
+        delete_deck(deck_id)
+        state["decks"] = list_decks()
+        if state["active_deck"] and state["active_deck"]["id"] == deck_id:
+            state["active_deck"] = state["decks"][0] if state["decks"] else None
+        refresh_decks_list()
+        render_study_area()
+
+    def build_summary_tab(deck: dict) -> ft.Control:
+        items = [
+            ft.Container(
+                content=ft.Text(f"• {point}", size=15),
+                padding=10,
+                border_radius=8,
+                bgcolor=ft.Colors.BLUE_GREY_900,
+            )
+            for point in deck["summary"]
+        ]
+        return ft.Column(items, spacing=8, scroll=ft.ScrollMode.AUTO, expand=True)
+
+    def build_flashcards_tab(deck: dict) -> ft.Control:
+        cards = deck["flashcards"]
+        if not cards:
+            return ft.Text("No flashcards generated for this PDF.")
+
+        idx = state["card_index"] % len(cards)
+        card = cards[idx]
+        showing_ans = state["show_answer"]
+
+        def flip_card(e) -> None:
+            state["show_answer"] = not state["show_answer"]
+            render_study_area(selected_tab=1)
+
+        def prev_card(e) -> None:
+            state["card_index"] = (state["card_index"] - 1) % len(cards)
+            state["show_answer"] = False
+            render_study_area(selected_tab=1)
+
+        def next_card(e) -> None:
+            state["card_index"] = (state["card_index"] + 1) % len(cards)
+            state["show_answer"] = False
+            render_study_area(selected_tab=1)
+
+        card_box = ft.Container(
+            content=ft.Column(
+                [
+                    ft.Text(
+                        "ANSWER" if showing_ans else "QUESTION",
+                        size=12,
+                        weight=ft.FontWeight.BOLD,
+                        color=ft.Colors.AMBER_300 if showing_ans else ft.Colors.CYAN_300,
+                    ),
+                    ft.Text(
+                        card["answer"] if showing_ans else card["question"],
+                        size=18,
+                        text_align=ft.TextAlign.CENTER,
+                    ),
+                    ft.Text(
+                        "(Tap card to flip)",
+                        size=11,
+                        color=ft.Colors.GREY_500,
+                    ),
+                ],
+                alignment=ft.MainAxisAlignment.CENTER,
+                horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+                spacing=14,
+            ),
+            height=260,
+            padding=24,
+            border_radius=14,
+            bgcolor=ft.Colors.BLUE_GREY_800 if showing_ans else ft.Colors.BLUE_GREY_900,
+            on_click=flip_card,
+            alignment=ft.Alignment(0, 0),
+        )
+
+        controls = ft.Row(
+            [
+                ft.ElevatedButton("Previous", icon=ft.Icons.ARROW_BACK, on_click=prev_card),
+                ft.Text(f"Card {idx + 1} / {len(cards)}", size=14),
+                ft.ElevatedButton("Next", icon=ft.Icons.ARROW_FORWARD, on_click=next_card),
+            ],
+            alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+        )
+
+        return ft.Column([card_box, controls], spacing=16, expand=True)
+
+    def build_quiz_tab(deck: dict) -> ft.Control:
+        quiz = deck["quiz"]
+        if not quiz:
+            return ft.Text("Not enough text to generate multiple-choice questions.")
+
+        if state["quiz_index"] >= len(quiz):
+            def restart_quiz(e) -> None:
+                state["quiz_index"] = 0
+                state["quiz_score"] = 0
+                state["quiz_answered"] = False
+                render_study_area(selected_tab=2)
+
+            return ft.Column(
+                [
+                    ft.Text("Quiz Complete!", size=24, weight=ft.FontWeight.BOLD),
+                    ft.Text(f"Score: {state['quiz_score']} / {len(quiz)}", size=18),
+                    ft.ElevatedButton("Restart Quiz", icon=ft.Icons.REFRESH, on_click=restart_quiz),
+                ],
+                alignment=ft.MainAxisAlignment.CENTER,
+                horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+                spacing=14,
+                expand=True,
+            )
+
+        q = quiz[state["quiz_index"]]
+        feedback = ft.Text("", size=14)
+
+        def check_answer(option: str) -> None:
+            if state["quiz_answered"]:
+                return
+            state["quiz_answered"] = True
+            if option == q["answer"]:
+                state["quiz_score"] += 1
+                feedback.value = "Correct!"
+                feedback.color = ft.Colors.GREEN_400
+            else:
+                feedback.value = f"Incorrect. Answer: {q['answer']}"
+                feedback.color = ft.Colors.RED_400
+            page.update()
+
+        def next_question(e) -> None:
+            state["quiz_index"] += 1
+            state["quiz_answered"] = False
+            render_study_area(selected_tab=2)
+
+        option_buttons = [
+            ft.ElevatedButton(
+                opt,
+                width=420,
+                on_click=lambda e, o=opt: check_answer(o),
+            )
+            for opt in q["options"]
+        ]
+
+        return ft.Column(
+            [
+                ft.Text(
+                    f"Question {state['quiz_index'] + 1} / {len(quiz)}  •  Score: {state['quiz_score']}",
+                    size=13,
+                    color=ft.Colors.GREY_400,
+                ),
+                ft.Container(
+                    content=ft.Text(q["question"], size=16),
+                    padding=16,
+                    border_radius=10,
+                    bgcolor=ft.Colors.BLUE_GREY_900,
+                ),
+                *option_buttons,
+                feedback,
+                ft.ElevatedButton("Next Question", on_click=next_question),
+            ],
+            spacing=10,
+            scroll=ft.ScrollMode.AUTO,
+            expand=True,
+        )
+
+    def render_study_area(selected_tab: int = 0) -> None:
+        study_area.controls.clear()
+        deck = state["active_deck"]
+        if not deck:
+            study_area.controls.append(
+                ft.Container(
+                    content=ft.Column(
+                        [
+                            ft.Icon(ft.Icons.PICTURE_AS_PDF, size=56, color=ft.Colors.CYAN_400),
+                            ft.Text("No PDF Selected", size=20, weight=ft.FontWeight.BOLD),
+                            ft.Text(
+                                "Click 'Open PDF' above to generate an offline summary, flashcards, and quiz.",
+                                color=ft.Colors.GREY_400,
+                            ),
+                        ],
+                        horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+                        spacing=10,
+                    ),
+                    alignment=ft.Alignment(0, 0),
+                    expand=True,
+                )
+            )
+            page.update()
+            return
+
+        tabs = ft.Tabs(
+            selected_index=selected_tab,
+            animation_duration=200,
+            expand=True,
+            tabs=[
+                ft.Tab(text="Summary", icon=ft.Icons.SUMMARIZE, content=build_summary_tab(deck)),
+                ft.Tab(text="Flashcards", icon=ft.Icons.STYLE, content=build_flashcards_tab(deck)),
+                ft.Tab(text="Quiz", icon=ft.Icons.QUIZ, content=build_quiz_tab(deck)),
+            ],
+        )
+
+        study_area.controls.extend(
+            [
+                ft.Text(deck["title"], size=22, weight=ft.FontWeight.BOLD),
+                tabs,
+            ]
+        )
+        page.update()
+
+    def on_file_picked(e: ft.FilePickerResultEvent) -> None:
+        if not e.files:
+            return
+        file_path = e.files[0].path
+        if not file_path:
+            return
+
+        progress_ring.visible = True
+        status_text.value = f"Reading {e.files[0].name}..."
+        page.update()
+
+        try:
+            pdf_content = extract_pdf_text(file_path)
+            reviewer = generate_reviewer(pdf_content.text, use_ollama=use_ollama_switch.value)
+            deck_id = save_deck(
+                title=pdf_content.title,
+                source_file=file_path,
+                page_count=pdf_content.page_count,
+                summary=reviewer.summary,
+                flashcards=reviewer.flashcards,
+                quiz=reviewer.quiz,
+            )
+            state["decks"] = list_decks()
+            new_deck = next((d for d in state["decks"] if d["id"] == deck_id), state["decks"][0])
+            status_text.value = f"Generated '{pdf_content.title}' using {reviewer.engine}."
+            select_deck(new_deck)
+        except Exception as exc:
+            status_text.value = f"Error: {exc}"
+        finally:
+            progress_ring.visible = False
+            page.update()
+
+    file_picker = ft.FilePicker(on_result=on_file_picked)
+    page.overlay.append(file_picker)
+
+    top_bar = ft.Row(
+        [
+            ft.ElevatedButton(
+                "Open PDF",
+                icon=ft.Icons.UPLOAD_FILE,
+                on_click=lambda _: file_picker.pick_files(
+                    allow_multiple=False,
+                    allowed_extensions=["pdf"],
+                ),
+            ),
+            use_ollama_switch,
+            progress_ring,
+            status_text,
+        ],
+        spacing=14,
+        wrap=True,
+    )
+
+    sidebar = ft.Container(
+        content=ft.Column(
+            [
+                ft.Text("Saved Reviewers", size=16, weight=ft.FontWeight.BOLD),
+                decks_column,
+            ],
+            spacing=10,
+            expand=True,
+        ),
+        width=260,
+        padding=12,
+        border_radius=12,
+        bgcolor=ft.Colors.SURFACE_CONTAINER_HIGHEST,
+    )
+
+    main_content = ft.Row(
+        [
+            sidebar,
+            ft.VerticalDivider(width=1),
+            ft.Container(content=study_area, expand=True, padding=10),
+        ],
+        expand=True,
+    )
+
+    page.add(top_bar, ft.Divider(height=1), main_content)
+    refresh_decks_list()
+    render_study_area()
+
+
+if __name__ == "__main__":
+    ft.run(main)
