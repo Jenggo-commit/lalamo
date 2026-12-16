@@ -3,6 +3,7 @@ name: Lalamo CI/CD
 on:
   push:
     branches: [main]
+    tags: ["v*"]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -29,7 +30,7 @@ jobs:
 
   build-windows:
     needs: test
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    if: (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')) && github.event_name != 'pull_request'
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -60,7 +61,7 @@ jobs:
 
   build-android:
     needs: test
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    if: (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')) && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -94,3 +95,32 @@ jobs:
         with:
           name: lalamo-android-apk
           path: build/apk/*.apk
+
+  release:
+    needs: [build-windows, build-android]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download Windows build
+        uses: actions/download-artifact@v4
+        with:
+          name: lalamo-windows
+          path: release-assets/windows
+
+      - name: Zip Windows build
+        run: cd release-assets && zip -r lalamo-windows.zip windows
+
+      - name: Download Android APK
+        uses: actions/download-artifact@v4
+        with:
+          name: lalamo-android-apk
+          path: release-assets
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            release-assets/lalamo-windows.zip
+            release-assets/*.apk
