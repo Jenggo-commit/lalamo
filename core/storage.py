@@ -81,15 +81,36 @@ def list_decks() -> list[dict[str, Any]]:
 
     decks: list[dict[str, Any]] = []
     for row in rows:
+        summary = _read_json(row["summary_json"], [])
+        flashcards = _read_json(row["flashcards_json"], [])
+        quiz = _read_json(row["quiz_json"], [])
+        if not isinstance(summary, list):
+            summary = []
+        if not isinstance(flashcards, list):
+            flashcards = []
+        if not isinstance(quiz, list):
+            quiz = []
         decks.append(
             {
                 "id": row["id"],
                 "title": row["title"],
                 "source_file": row["source_file"],
                 "page_count": row["page_count"],
-                "summary": _read_json(row["summary_json"], []),
-                "flashcards": _read_json(row["flashcards_json"], []),
-                "quiz": _read_json(row["quiz_json"], []),
+                "summary": [str(item) for item in summary],
+                "flashcards": [
+                    item for item in flashcards
+                    if isinstance(item, dict)
+                    and isinstance(item.get("question"), str)
+                    and isinstance(item.get("answer"), str)
+                ],
+                "quiz": [
+                    item for item in quiz
+                    if isinstance(item, dict)
+                    and isinstance(item.get("question"), str)
+                    and isinstance(item.get("options"), list)
+                    and isinstance(item.get("answer"), str)
+                    and item["answer"] in item["options"]
+                ],
                 "created_at": row["created_at"],
             }
         )

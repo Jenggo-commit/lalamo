@@ -68,7 +68,10 @@ def main(page: ft.Page) -> None:
         query = (search_field.value or "").strip().lower()
         visible_decks = [
             deck for deck in state["decks"]
-            if not query or query in deck["title"].lower() or query in deck["source_file"].lower()
+            if not query
+            or query in deck["title"].lower()
+            or query in deck["source_file"].lower()
+            or any(query in item.lower() for item in deck["summary"])
         ]
         if not visible_decks:
             decks_column.controls.append(ft.Text("No matching reviewers.", color=ft.Colors.GREY_500, size=13))
@@ -579,6 +582,26 @@ def main(page: ft.Page) -> None:
             required = ("title", "page_count", "summary", "flashcards", "quiz")
             if payload.get("format") != "lalamo-reviewer" or any(key not in payload for key in required):
                 raise ValueError("Not a valid Lalamo reviewer export")
+            if (
+                not isinstance(payload["summary"], list)
+                or not isinstance(payload["flashcards"], list)
+                or not isinstance(payload["quiz"], list)
+                or not all(
+                    isinstance(card, dict)
+                    and isinstance(card.get("question"), str)
+                    and isinstance(card.get("answer"), str)
+                    for card in payload["flashcards"]
+                )
+                or not all(
+                    isinstance(question, dict)
+                    and isinstance(question.get("question"), str)
+                    and isinstance(question.get("options"), list)
+                    and isinstance(question.get("answer"), str)
+                    and question["answer"] in question["options"]
+                    for question in payload["quiz"]
+                )
+            ):
+                raise ValueError("Reviewer backup contains invalid cards or quiz questions")
             deck_id = save_deck(
                 title=str(payload["title"]),
                 source_file=str(payload.get("source_file", "Imported reviewer")),
