@@ -602,6 +602,18 @@ def main(page: ft.Page) -> None:
                 )
             ):
                 raise ValueError("Reviewer backup contains invalid cards or quiz questions")
+            existing = next(
+                (
+                    deck for deck in state["decks"]
+                    if deck["title"] == str(payload["title"])
+                    and deck["source_file"] == str(payload.get("source_file", "Imported reviewer"))
+                ),
+                None,
+            )
+            if existing:
+                status_text.value = f"'{existing['title']}' is already imported."
+                select_deck(existing)
+                return
             deck_id = save_deck(
                 title=str(payload["title"]),
                 source_file=str(payload.get("source_file", "Imported reviewer")),
