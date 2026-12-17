@@ -26,6 +26,8 @@ def main(page: ft.Page) -> None:
         "script_index": 0,
         "script_revealed": False,
         "processing": False,
+        "cards_rated": 0,
+        "cards_known": 0,
     }
     if state["decks"]:
         state["active_deck"] = state["decks"][0]
@@ -117,6 +119,8 @@ def main(page: ft.Page) -> None:
         state["quiz_answered"] = False
         state["script_index"] = 0
         state["script_revealed"] = False
+        state["cards_rated"] = 0
+        state["cards_known"] = 0
         refresh_decks_list()
         render_study_area()
 
@@ -143,6 +147,11 @@ def main(page: ft.Page) -> None:
         )
 
     def build_summary_tab(deck: dict) -> ft.Control:
+        stats = ft.Text(
+            f"{deck['page_count']} pages • {len(deck['flashcards'])} flashcards • {len(deck['quiz'])} quiz questions",
+            size=12,
+            color=ft.Colors.GREY_400,
+        )
         items = [
             ft.Container(
                 content=ft.Text(f"• {point}", size=15),
@@ -152,7 +161,7 @@ def main(page: ft.Page) -> None:
             )
             for point in deck["summary"]
         ]
-        return ft.Column(items, spacing=8, scroll=ft.ScrollMode.AUTO, expand=True)
+        return ft.Column([stats, *items], spacing=8, scroll=ft.ScrollMode.AUTO, expand=True)
 
     def build_flashcards_tab(deck: dict) -> ft.Control:
         cards = deck["flashcards"]
@@ -216,6 +225,12 @@ def main(page: ft.Page) -> None:
         )
         answer_feedback = ft.Text("", size=14)
 
+        def rate_card(known: bool) -> None:
+            state["cards_rated"] += 1
+            if known:
+                state["cards_known"] += 1
+            next_card(None)
+
         def check_typed_answer() -> None:
             typed = (answer_input.value or "").strip().lower()
             expected = card["answer"].strip().lower()
@@ -251,6 +266,19 @@ def main(page: ft.Page) -> None:
                     wrap=True,
                 ),
                 answer_feedback,
+                ft.Row(
+                    [
+                        ft.Text(
+                            f"Session: {state['cards_known']} known / {state['cards_rated']} rated",
+                            size=12,
+                            color=ft.Colors.GREY_400,
+                        ),
+                        ft.Button("Review Again", on_click=lambda e: rate_card(False)),
+                        ft.Button("Got It", on_click=lambda e: rate_card(True)),
+                    ],
+                    alignment=ft.MainAxisAlignment.CENTER,
+                    wrap=True,
+                ),
                 controls,
             ],
             spacing=12,

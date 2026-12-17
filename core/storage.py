@@ -10,6 +10,14 @@ DATA_DIR.mkdir(parents=True, exist_ok=True)
 DB_PATH = DATA_DIR / "reviewer_data.db"
 
 
+def _read_json(value: str, fallback: Any) -> Any:
+    """Keep one damaged deck from preventing the app from opening."""
+    try:
+        return json.loads(value)
+    except (TypeError, json.JSONDecodeError):
+        return fallback
+
+
 def get_connection() -> sqlite3.Connection:
     conn = sqlite3.connect(str(DB_PATH))
     conn.row_factory = sqlite3.Row
@@ -79,9 +87,9 @@ def list_decks() -> list[dict[str, Any]]:
                 "title": row["title"],
                 "source_file": row["source_file"],
                 "page_count": row["page_count"],
-                "summary": json.loads(row["summary_json"]),
-                "flashcards": json.loads(row["flashcards_json"]),
-                "quiz": json.loads(row["quiz_json"]),
+                "summary": _read_json(row["summary_json"], []),
+                "flashcards": _read_json(row["flashcards_json"], []),
+                "quiz": _read_json(row["quiz_json"], []),
                 "created_at": row["created_at"],
             }
         )
