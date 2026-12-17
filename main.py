@@ -25,6 +25,7 @@ def main(page: ft.Page) -> None:
         "quiz_answered": False,
         "script_index": 0,
         "script_revealed": False,
+        "processing": False,
     }
     if state["decks"]:
         state["active_deck"] = state["decks"][0]
@@ -305,7 +306,7 @@ def main(page: ft.Page) -> None:
         option_buttons = [
             ft.Button(
                 opt,
-                width=420,
+                expand=True,
                 on_click=lambda e, o=opt: check_answer(o),
             )
             for opt in q["options"]
@@ -324,7 +325,7 @@ def main(page: ft.Page) -> None:
                     border_radius=10,
                     bgcolor=ft.Colors.BLUE_GREY_900,
                 ),
-                *option_buttons,
+                ft.Column(option_buttons, spacing=8, expand=True),
                 feedback,
                 ft.Button("Next Question", on_click=next_question),
             ],
@@ -466,6 +467,8 @@ def main(page: ft.Page) -> None:
     page.services.append(file_picker)
 
     async def on_open_pdf(e) -> None:
+        if state["processing"]:
+            return
         files = await file_picker.pick_files(
             allow_multiple=False,
             allowed_extensions=["pdf"],
@@ -476,7 +479,10 @@ def main(page: ft.Page) -> None:
         if not file_path:
             return
 
+        state["processing"] = True
+        open_button.disabled = True
         progress_ring.visible = True
+        status_text.color = ft.Colors.GREY_400
         status_text.value = f"Reading {files[0].name}..."
         page.update()
 
@@ -499,8 +505,11 @@ def main(page: ft.Page) -> None:
             status_text.value = f"Generated '{pdf_content.title}' using {reviewer.engine}."
             select_deck(new_deck)
         except Exception as exc:
-            status_text.value = f"Error: {exc}"
+            status_text.value = f"Could not create reviewer: {exc}"
+            status_text.color = ft.Colors.RED_300
         finally:
+            state["processing"] = False
+            open_button.disabled = False
             progress_ring.visible = False
             page.update()
 
@@ -511,16 +520,18 @@ def main(page: ft.Page) -> None:
         reviewer = generate_reviewer(pdf_content.text, use_ollama=use_ollama)
         return pdf_content, reviewer
 
+    open_button = ft.Button(
+        "Open PDF",
+        icon=ft.Icons.UPLOAD_FILE,
+        on_click=on_open_pdf,
+    )
+
     top_bar = ft.Row(
         [
-            ft.Button(
-                "Open PDF",
-                icon=ft.Icons.UPLOAD_FILE,
-                on_click=on_open_pdf,
-            ),
+            open_button,
             use_ollama_switch,
             progress_ring,
-            status_text,
+            ft.Container(content=status_text, expand=True),
         ],
         spacing=14,
         wrap=True,
