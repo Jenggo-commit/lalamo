@@ -35,6 +35,24 @@ def main(page: ft.Page) -> None:
 
     decks_column = ft.Column(spacing=6, scroll=ft.ScrollMode.AUTO, expand=True)
     study_area = ft.Column(expand=True, spacing=12)
+    search_field = ft.TextField(
+        hint_text="Search reviewers",
+        prefix_icon=ft.Icons.SEARCH,
+        dense=True,
+        on_change=lambda e: refresh_decks_list(),
+    )
+    theme_button = ft.IconButton(
+        icon=ft.Icons.LIGHT_MODE,
+        tooltip="Toggle theme",
+        on_click=lambda e: toggle_theme(),
+    )
+
+    def toggle_theme() -> None:
+        page.theme_mode = (
+            ft.ThemeMode.LIGHT if page.theme_mode == ft.ThemeMode.DARK else ft.ThemeMode.DARK
+        )
+        theme_button.icon = ft.Icons.DARK_MODE if page.theme_mode == ft.ThemeMode.LIGHT else ft.Icons.LIGHT_MODE
+        page.update()
 
     def refresh_decks_list() -> None:
         decks_column.controls.clear()
@@ -42,7 +60,14 @@ def main(page: ft.Page) -> None:
             decks_column.controls.append(
                 ft.Text("No saved reviewers yet.", color=ft.Colors.GREY_500, size=13)
             )
-        for deck in state["decks"]:
+        query = (search_field.value or "").strip().lower()
+        visible_decks = [
+            deck for deck in state["decks"]
+            if not query or query in deck["title"].lower() or query in deck["source_file"].lower()
+        ]
+        if not visible_decks:
+            decks_column.controls.append(ft.Text("No matching reviewers.", color=ft.Colors.GREY_500, size=13))
+        for deck in visible_decks:
             is_active = state["active_deck"] and state["active_deck"]["id"] == deck["id"]
             decks_column.controls.append(
                 ft.Container(
@@ -504,7 +529,9 @@ def main(page: ft.Page) -> None:
     sidebar = ft.Container(
         content=ft.Column(
             [
-                ft.Text("Saved Reviewers", size=16, weight=ft.FontWeight.BOLD),
+                ft.Row([ft.Text("Saved Reviewers", size=16, weight=ft.FontWeight.BOLD), theme_button],
+                       alignment=ft.MainAxisAlignment.SPACE_BETWEEN),
+                search_field,
                 decks_column,
             ],
             spacing=10,
