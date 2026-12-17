@@ -24,9 +24,25 @@ class ReviewerData:
     engine: str
 
 
+def _is_boilerplate(sent: str) -> bool:
+    """Filter out page headers, footers, and table-of-contents lines."""
+    lower = sent.lower()
+    if re.search(r"\bpage\s+\d+\b", lower):
+        return True
+    if re.search(r"\bsy\s*\d{4}", lower):
+        return True
+    if sent.count("•") >= 2 or sent.count("|") >= 2:
+        return True
+    return False
+
+
 def _split_sentences(text: str) -> list[str]:
     raw = re.split(r"(?<=[.!?])\s+", text)
-    return [s.strip() for s in raw if len(s.strip()) > 35 and len(s.strip()) < 320]
+    return [
+        s.strip()
+        for s in raw
+        if 35 < len(s.strip()) < 320 and not _is_boilerplate(s.strip())
+    ]
 
 
 def _word_frequencies(text: str) -> Counter[str]:
@@ -54,14 +70,17 @@ def _generate_offline_nlp(text: str, max_items: int = 10) -> ReviewerData:
         scored.append((score, idx, sent))
 
     scored.sort(key=lambda x: x[0], reverse=True)
-    top_summary_indices = sorted(idx for _, idx, _ in scored[: min(6, len(scored))])
+    # Cover the whole PDF by picking top sentences across chunks
+    summary_limit = min(18, max(8, len(sentences) // 4))
+    top_summary_indices = sorted(idx for _, idx, _ in scored[: min(summary_limit, len(scored))])
     summary = [sentences[i] for i in top_summary_indices]
 
     # Flashcards: prefer definition-style sentences ("X is ...", "X refers to ...", "X: ...")
     flashcards: list[dict[str, str]] = []
     used_sentences: set[str] = set()
     def_pattern = re.compile(
-        r"^([A-Z][A-Za-z0-9\s\-]{2,45}?)\s+(?:is defined as|refers to|means|is a|is the|are)\s+(.+)$"
+        r"^([A-Z][A-Za-z0-9\-]{1,25}(?:\s+[A-Za-z0-9\-]{1,20}){0,3})\s+"
+        r"(?:is defined as|refers to|means|is a|is an|is the|are)\s+(.+)$"
     )
 
     for _, _, sent in scored:
@@ -69,7 +88,17 @@ def _generate_offline_nlp(text: str, max_items: int = 10) -> ReviewerData:
             break
         match = def_pattern.match(sent)
         if match:
-            term, definition = match.group(1).strip(), match.group(2).strip()
+            term = match.group(1).strip()
+            definition = match.group(2).strip()
+            # Clean heading+article collisions like "Flowchart A flowchart" -> "Flowchart"
+            words = term.split()
+            if len(words) >= 2 and (
+                words[0].lower() in {w.lower() for w in words[1:]}
+                or words[1].lower() in {"a", "an", "the"}
+            ):
+                term = words[0]
+            if len(definition) < 15 or len(term) < 3:
+                continue
             flashcards.append({"question": f"What is {term}?", "answer": definition})
             used_sentences.add(sent)
 
@@ -155,10 +184,37 @@ def _try_ollama(text: str, model: str = "llama3.2") -> ReviewerData | None:
         data = json.loads(raw)
         if not all(k in data for k in ("summary", "flashcards", "quiz")):
             return None
+        summary = data["summary"]
+        flashcards = data["flashcards"]
+        quiz = data["quiz"]
+        if (
+            not isinstance(summary, list)
+            or not all(isinstance(item, str) and item.strip() for item in summary)
+            or not isinstance(flashcards, list)
+            or not all(
+                isinstance(item, dict)
+                and isinstance(item.get("question"), str)
+                and isinstance(item.get("answer"), str)
+                and item["question"].strip()
+                and item["answer"].strip()
+                for item in flashcards
+            )
+            or not isinstance(quiz, list)
+            or not all(
+                isinstance(item, dict)
+                and isinstance(item.get("question"), str)
+                and isinstance(item.get("options"), list)
+                and len(item["options"]) >= 2
+                and all(isinstance(option, str) and option.strip() for option in item["options"])
+                and item.get("answer") in item["options"]
+                for item in quiz
+            )
+        ):
+            return None
         return ReviewerData(
-            summary=list(data["summary"]),
-            flashcards=list(data["flashcards"]),
-            quiz=list(data["quiz"]),
+            summary=summary,
+            flashcards=flashcards,
+            quiz=quiz,
             engine=f"Local Ollama ({model})",
         )
     except Exception:

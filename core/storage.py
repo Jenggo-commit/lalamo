@@ -2,9 +2,12 @@ import json
 import sqlite3
 from pathlib import Path
 from typing import Any
+from platformdirs import user_data_dir
 
 
-DB_PATH = Path(__file__).resolve().parent.parent / "reviewer_data.db"
+DATA_DIR = Path(user_data_dir("Lalamo", "Lalamo"))
+DATA_DIR.mkdir(parents=True, exist_ok=True)
+DB_PATH = DATA_DIR / "reviewer_data.db"
 
 
 def get_connection() -> sqlite3.Connection:

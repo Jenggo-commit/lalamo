@@ -1,3 +1,6 @@
+import asyncio
+import re
+
 import flet as ft
 from core.pdf_parser import extract_pdf_text
 from core.reviewer_gen import generate_reviewer
@@ -20,6 +23,8 @@ def main(page: ft.Page) -> None:
         "quiz_index": 0,
         "quiz_score": 0,
         "quiz_answered": False,
+        "script_index": 0,
+        "script_revealed": False,
     }
     if state["decks"]:
         state["active_deck"] = state["decks"][0]
@@ -84,16 +89,32 @@ def main(page: ft.Page) -> None:
         state["quiz_index"] = 0
         state["quiz_score"] = 0
         state["quiz_answered"] = False
+        state["script_index"] = 0
+        state["script_revealed"] = False
         refresh_decks_list()
         render_study_area()
 
     def on_delete_deck(deck_id: int) -> None:
-        delete_deck(deck_id)
-        state["decks"] = list_decks()
-        if state["active_deck"] and state["active_deck"]["id"] == deck_id:
-            state["active_deck"] = state["decks"][0] if state["decks"] else None
-        refresh_decks_list()
-        render_study_area()
+        def confirm_delete(e) -> None:
+            page.pop_dialog()
+            delete_deck(deck_id)
+            state["decks"] = list_decks()
+            if state["active_deck"] and state["active_deck"]["id"] == deck_id:
+                state["active_deck"] = state["decks"][0] if state["decks"] else None
+            refresh_decks_list()
+            render_study_area()
+
+        page.show_dialog(
+            ft.AlertDialog(
+                modal=True,
+                title=ft.Text("Delete reviewer?"),
+                content=ft.Text("This saved reviewer will be permanently removed."),
+                actions=[
+                    ft.TextButton("Cancel", on_click=lambda e: page.pop_dialog()),
+                    ft.TextButton("Delete", on_click=confirm_delete),
+                ],
+            )
+        )
 
     def build_summary_tab(deck: dict) -> ft.Control:
         items = [
@@ -162,6 +183,27 @@ def main(page: ft.Page) -> None:
             alignment=ft.Alignment(0, 0),
         )
 
+        answer_input = ft.TextField(
+            label="Type your answer...",
+            expand=True,
+            on_submit=lambda e: check_typed_answer(),
+        )
+        answer_feedback = ft.Text("", size=14)
+
+        def check_typed_answer() -> None:
+            typed = (answer_input.value or "").strip().lower()
+            expected = card["answer"].strip().lower()
+            if not typed:
+                answer_feedback.value = "Please type an answer first."
+                answer_feedback.color = ft.Colors.AMBER_300
+            elif re.sub(r"\s+", " ", typed) == re.sub(r"\s+", " ", expected):
+                answer_feedback.value = f"Correct! Answer: {card['answer']}"
+                answer_feedback.color = ft.Colors.GREEN_400
+            else:
+                answer_feedback.value = f"Not quite. Answer: {card['answer']}"
+                answer_feedback.color = ft.Colors.RED_400
+            page.update()
+
         controls = ft.Row(
             [
                 ft.Button("Previous", icon=ft.Icons.ARROW_BACK, on_click=prev_card),
@@ -171,7 +213,24 @@ def main(page: ft.Page) -> None:
             alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
         )
 
-        return ft.Column([card_box, controls], spacing=16, expand=True)
+        return ft.Column(
+            [
+                card_box,
+                ft.Row(
+                    [
+                        answer_input,
+                        ft.Button("Check Answer", icon=ft.Icons.CHECK, on_click=lambda e: check_typed_answer()),
+                    ],
+                    alignment=ft.MainAxisAlignment.CENTER,
+                    wrap=True,
+                ),
+                answer_feedback,
+                controls,
+            ],
+            spacing=12,
+            horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+            expand=True,
+        )
 
     def build_quiz_tab(deck: dict) -> ft.Control:
         quiz = deck["quiz"]
@@ -249,6 +308,73 @@ def main(page: ft.Page) -> None:
             expand=True,
         )
 
+    def build_script_tab(deck: dict) -> ft.Control:
+        lines = deck.get("summary") or []
+        if not lines:
+            return ft.Text("No lines available for script practice.")
+
+        idx = state["script_index"] % len(lines)
+        full_line = lines[idx]
+        words = full_line.split()
+        cue = " ".join(words[:5]) + ("..." if len(words) > 5 else "")
+        revealed = state["script_revealed"]
+
+        def toggle_reveal(e) -> None:
+            state["script_revealed"] = not state["script_revealed"]
+            render_study_area(selected_tab=3)
+
+        def prev_line(e) -> None:
+            state["script_index"] = (state["script_index"] - 1) % len(lines)
+            state["script_revealed"] = False
+            render_study_area(selected_tab=3)
+
+        def next_line(e) -> None:
+            state["script_index"] = (state["script_index"] + 1) % len(lines)
+            state["script_revealed"] = False
+            render_study_area(selected_tab=3)
+
+        line_box = ft.Container(
+            content=ft.Column(
+                [
+                    ft.Text(
+                        "FULL LINE" if revealed else "CUE (RECALL THE REST)",
+                        size=12,
+                        weight=ft.FontWeight.BOLD,
+                        color=ft.Colors.GREEN_300 if revealed else ft.Colors.AMBER_300,
+                    ),
+                    ft.Text(
+                        full_line if revealed else cue,
+                        size=18,
+                        text_align=ft.TextAlign.CENTER,
+                    ),
+                    ft.Button(
+                        "Hide Line" if revealed else "Reveal Line",
+                        icon=ft.Icons.VISIBILITY_OFF if revealed else ft.Icons.VISIBILITY,
+                        on_click=toggle_reveal,
+                    ),
+                ],
+                alignment=ft.MainAxisAlignment.CENTER,
+                horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+                spacing=14,
+            ),
+            height=240,
+            padding=24,
+            border_radius=14,
+            bgcolor=ft.Colors.BLUE_GREY_800 if revealed else ft.Colors.BLUE_GREY_900,
+            alignment=ft.Alignment(0, 0),
+        )
+
+        controls = ft.Row(
+            [
+                ft.Button("Previous", icon=ft.Icons.ARROW_BACK, on_click=prev_line),
+                ft.Text(f"Line {idx + 1} / {len(lines)}", size=14),
+                ft.Button("Next", icon=ft.Icons.ARROW_FORWARD, on_click=next_line),
+            ],
+            alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+        )
+
+        return ft.Column([line_box, controls], spacing=16, expand=True)
+
     def render_study_area(selected_tab: int = 0) -> None:
         study_area.controls.clear()
         deck = state["active_deck"]
@@ -275,14 +401,32 @@ def main(page: ft.Page) -> None:
             return
 
         tabs = ft.Tabs(
+            length=4,
             selected_index=selected_tab,
             animation_duration=200,
             expand=True,
-            tabs=[
-                ft.Tab(text="Summary", icon=ft.Icons.SUMMARIZE, content=build_summary_tab(deck)),
-                ft.Tab(text="Flashcards", icon=ft.Icons.STYLE, content=build_flashcards_tab(deck)),
-                ft.Tab(text="Quiz", icon=ft.Icons.QUIZ, content=build_quiz_tab(deck)),
-            ],
+            content=ft.Column(
+                [
+                    ft.TabBar(
+                        tabs=[
+                            ft.Tab(label="Summary", icon=ft.Icons.SUMMARIZE),
+                            ft.Tab(label="Flashcards", icon=ft.Icons.STYLE),
+                            ft.Tab(label="Quiz", icon=ft.Icons.QUIZ),
+                            ft.Tab(label="Script", icon=ft.Icons.RECORD_VOICE_OVER),
+                        ]
+                    ),
+                    ft.TabBarView(
+                        controls=[
+                            build_summary_tab(deck),
+                            build_flashcards_tab(deck),
+                            build_quiz_tab(deck),
+                            build_script_tab(deck),
+                        ],
+                        expand=True,
+                    ),
+                ],
+                expand=True,
+            ),
         )
 
         study_area.controls.extend(
@@ -293,20 +437,30 @@ def main(page: ft.Page) -> None:
         )
         page.update()
 
-    def on_file_picked(e: ft.FilePickerResultEvent) -> None:
-        if not e.files:
+    file_picker = ft.FilePicker()
+    page.services.append(file_picker)
+
+    async def on_open_pdf(e) -> None:
+        files = await file_picker.pick_files(
+            allow_multiple=False,
+            allowed_extensions=["pdf"],
+        )
+        if not files:
             return
-        file_path = e.files[0].path
+        file_path = files[0].path
         if not file_path:
             return
 
         progress_ring.visible = True
-        status_text.value = f"Reading {e.files[0].name}..."
+        status_text.value = f"Reading {files[0].name}..."
         page.update()
 
         try:
-            pdf_content = extract_pdf_text(file_path)
-            reviewer = generate_reviewer(pdf_content.text, use_ollama=use_ollama_switch.value)
+            pdf_content, reviewer = await asyncio.to_thread(
+                _generate_from_pdf,
+                file_path,
+                use_ollama_switch.value,
+            )
             deck_id = save_deck(
                 title=pdf_content.title,
                 source_file=file_path,
@@ -325,18 +479,19 @@ def main(page: ft.Page) -> None:
             progress_ring.visible = False
             page.update()
 
-    file_picker = ft.FilePicker(on_result=on_file_picked)
-    page.overlay.append(file_picker)
+    def _generate_from_pdf(file_path: str, use_ollama: bool):
+        pdf_content = extract_pdf_text(file_path)
+        if not pdf_content.text.strip():
+            raise ValueError("This PDF contains no selectable text. Try an OCR-processed PDF.")
+        reviewer = generate_reviewer(pdf_content.text, use_ollama=use_ollama)
+        return pdf_content, reviewer
 
     top_bar = ft.Row(
         [
             ft.Button(
                 "Open PDF",
                 icon=ft.Icons.UPLOAD_FILE,
-                on_click=lambda _: file_picker.pick_files(
-                    allow_multiple=False,
-                    allowed_extensions=["pdf"],
-                ),
+                on_click=on_open_pdf,
             ),
             use_ollama_switch,
             progress_ring,
@@ -370,7 +525,17 @@ def main(page: ft.Page) -> None:
         expand=True,
     )
 
+    def adapt_layout(e=None) -> None:
+        compact = (page.width or 1000) < 700
+        sidebar.visible = not compact
+        sidebar.width = min(260, max(180, (page.width or 1000) * 0.28))
+        main_content.controls[2].padding = 4 if compact else 10
+        page.update()
+
+    page.on_resized = adapt_layout
+
     page.add(top_bar, ft.Divider(height=1), main_content)
+    adapt_layout()
     refresh_decks_list()
     render_study_area()
 
