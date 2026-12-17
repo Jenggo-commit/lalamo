@@ -1,5 +1,7 @@
 import asyncio
+import json
 import re
+from pathlib import Path
 
 import flet as ft
 from core.pdf_parser import extract_pdf_text
@@ -121,6 +123,7 @@ def main(page: ft.Page) -> None:
         state["script_revealed"] = False
         state["cards_rated"] = 0
         state["cards_known"] = 0
+        export_button.disabled = False
         refresh_decks_list()
         render_study_area()
 
@@ -541,6 +544,58 @@ def main(page: ft.Page) -> None:
             progress_ring.visible = False
             page.update()
 
+    async def on_export_deck(e) -> None:
+        deck = state["active_deck"]
+        if not deck:
+            status_text.value = "Select a reviewer before exporting."
+            page.update()
+            return
+        target = await file_picker.save_file(
+            file_name=f"{deck['title']}.lalamo.json",
+            allowed_extensions=["json"],
+        )
+        if not target or not target.path:
+            return
+        payload = {
+            "format": "lalamo-reviewer",
+            "version": 1,
+            "title": deck["title"],
+            "source_file": deck["source_file"],
+            "page_count": deck["page_count"],
+            "summary": deck["summary"],
+            "flashcards": deck["flashcards"],
+            "quiz": deck["quiz"],
+        }
+        Path(target.path).write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
+        status_text.value = f"Exported '{deck['title']}'."
+        page.update()
+
+    async def on_import_deck(e) -> None:
+        files = await file_picker.pick_files(allow_multiple=False, allowed_extensions=["json"])
+        if not files or not files[0].path:
+            return
+        try:
+            payload = json.loads(Path(files[0].path).read_text(encoding="utf-8"))
+            required = ("title", "page_count", "summary", "flashcards", "quiz")
+            if payload.get("format") != "lalamo-reviewer" or any(key not in payload for key in required):
+                raise ValueError("Not a valid Lalamo reviewer export")
+            deck_id = save_deck(
+                title=str(payload["title"]),
+                source_file=str(payload.get("source_file", "Imported reviewer")),
+                page_count=int(payload["page_count"]),
+                summary=[str(item) for item in payload["summary"]],
+                flashcards=list(payload["flashcards"]),
+                quiz=list(payload["quiz"]),
+            )
+            state["decks"] = list_decks()
+            imported = next(deck for deck in state["decks"] if deck["id"] == deck_id)
+            status_text.value = f"Imported '{imported['title']}'."
+            select_deck(imported)
+        except (OSError, ValueError, TypeError, json.JSONDecodeError) as exc:
+            status_text.value = f"Could not import reviewer: {exc}"
+            status_text.color = ft.Colors.RED_300
+            page.update()
+
     def _generate_from_pdf(file_path: str, use_ollama: bool):
         pdf_content = extract_pdf_text(file_path)
         if not pdf_content.text.strip():
@@ -553,10 +608,23 @@ def main(page: ft.Page) -> None:
         icon=ft.Icons.UPLOAD_FILE,
         on_click=on_open_pdf,
     )
+    import_button = ft.IconButton(
+        icon=ft.Icons.FILE_OPEN,
+        tooltip="Import reviewer backup",
+        on_click=on_import_deck,
+    )
+    export_button = ft.IconButton(
+        icon=ft.Icons.DOWNLOAD,
+        tooltip="Export selected reviewer",
+        disabled=state["active_deck"] is None,
+        on_click=on_export_deck,
+    )
 
     top_bar = ft.Row(
         [
             open_button,
+            import_button,
+            export_button,
             use_ollama_switch,
             progress_ring,
             ft.Container(content=status_text, expand=True),
