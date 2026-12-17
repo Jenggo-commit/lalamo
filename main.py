@@ -164,9 +164,9 @@ def main(page: ft.Page) -> None:
 
         controls = ft.Row(
             [
-                ft.ElevatedButton("Previous", icon=ft.Icons.ARROW_BACK, on_click=prev_card),
+                ft.Button("Previous", icon=ft.Icons.ARROW_BACK, on_click=prev_card),
                 ft.Text(f"Card {idx + 1} / {len(cards)}", size=14),
-                ft.ElevatedButton("Next", icon=ft.Icons.ARROW_FORWARD, on_click=next_card),
+                ft.Button("Next", icon=ft.Icons.ARROW_FORWARD, on_click=next_card),
             ],
             alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
         )
@@ -189,7 +189,7 @@ def main(page: ft.Page) -> None:
                 [
                     ft.Text("Quiz Complete!", size=24, weight=ft.FontWeight.BOLD),
                     ft.Text(f"Score: {state['quiz_score']} / {len(quiz)}", size=18),
-                    ft.ElevatedButton("Restart Quiz", icon=ft.Icons.REFRESH, on_click=restart_quiz),
+                    ft.Button("Restart Quiz", icon=ft.Icons.REFRESH, on_click=restart_quiz),
                 ],
                 alignment=ft.MainAxisAlignment.CENTER,
                 horizontal_alignment=ft.CrossAxisAlignment.CENTER,
@@ -219,7 +219,7 @@ def main(page: ft.Page) -> None:
             render_study_area(selected_tab=2)
 
         option_buttons = [
-            ft.ElevatedButton(
+            ft.Button(
                 opt,
                 width=420,
                 on_click=lambda e, o=opt: check_answer(o),
@@ -242,7 +242,7 @@ def main(page: ft.Page) -> None:
                 ),
                 *option_buttons,
                 feedback,
-                ft.ElevatedButton("Next Question", on_click=next_question),
+                ft.Button("Next Question", on_click=next_question),
             ],
             spacing=10,
             scroll=ft.ScrollMode.AUTO,
@@ -330,7 +330,7 @@ def main(page: ft.Page) -> None:
 
     top_bar = ft.Row(
         [
-            ft.ElevatedButton(
+            ft.Button(
                 "Open PDF",
                 icon=ft.Icons.UPLOAD_FILE,
                 on_click=lambda _: file_picker.pick_files(
