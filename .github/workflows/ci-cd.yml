@@ -109,6 +109,12 @@ jobs:
           name: lalamo-windows
           path: release-assets/windows
 
+      - name: Rename Windows executable to lalamo.exe
+        run: |
+          $exe = Get-ChildItem -Path "release-assets/windows" -Recurse -Filter "*.exe" | Select-Object -First 1
+          if ($exe) { Copy-Item $exe.FullName "release-assets/lalamo.exe" }
+        shell: pwsh
+
       - name: Download Android APK
         uses: actions/download-artifact@v4
         with:
@@ -119,5 +125,5 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: |
-            release-assets/windows/**/*.exe
+            release-assets/lalamo.exe
             release-assets/*.apk
