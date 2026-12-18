@@ -12,7 +12,7 @@ from core.storage import delete_deck, init_db, list_decks, save_deck
 def main(page: ft.Page) -> None:
     init_db()
     page.title = "Lalamo"
-    page.theme_mode = ft.ThemeMode.DARK
+    page.theme_mode = ft.ThemeMode.LIGHT
     page.expand = True
     page.padding = 0
     page.window_width = 1000
@@ -124,7 +124,7 @@ def main(page: ft.Page) -> None:
                     ),
                     padding=10,
                     border_radius=8,
-                    bgcolor=ft.Colors.BLUE_GREY_800 if is_active else ft.Colors.BLUE_GREY_900,
+                    bgcolor="#eadbd5" if is_active else "#fffdfa",
                     on_click=lambda e, d=deck: select_deck(d),
                 )
             )
@@ -178,7 +178,7 @@ def main(page: ft.Page) -> None:
                 content=ft.Text(f"• {point}", size=15),
                 padding=10,
                 border_radius=8,
-                bgcolor=ft.Colors.BLUE_GREY_900,
+                bgcolor="#fffdfa",
             )
             for point in deck["summary"]
         ]
@@ -234,7 +234,7 @@ def main(page: ft.Page) -> None:
             height=260,
             padding=24,
             border_radius=14,
-            bgcolor=ft.Colors.BLUE_GREY_800 if showing_ans else ft.Colors.BLUE_GREY_900,
+                bgcolor="#eadbd5" if showing_ans else "#fffdfa",
             on_click=flip_card,
             alignment=ft.Alignment(0, 0),
         )
@@ -372,7 +372,7 @@ def main(page: ft.Page) -> None:
                     content=ft.Text(q["question"], size=16),
                     padding=16,
                     border_radius=10,
-                    bgcolor=ft.Colors.BLUE_GREY_900,
+                    bgcolor="#fffdfa",
                 ),
                 ft.Column(option_buttons, spacing=8, expand=True),
                 feedback,
@@ -435,7 +435,7 @@ def main(page: ft.Page) -> None:
             height=240,
             padding=24,
             border_radius=14,
-            bgcolor=ft.Colors.BLUE_GREY_800 if revealed else ft.Colors.BLUE_GREY_900,
+            bgcolor="#eadbd5" if revealed else "#fffdfa",
             alignment=ft.Alignment(0, 0),
         )
 
@@ -458,9 +458,9 @@ def main(page: ft.Page) -> None:
                 ft.Container(
                     content=ft.Column(
                         [
-                            ft.Row([ft.Column([ft.Text("Welcome back, keep learning.", size=27, weight=ft.FontWeight.BOLD), ft.Text("Your study dashboard is up to date.", color=ft.Colors.GREY_400)], spacing=4), ft.Container(expand=True), ft.Container(content=ft.Text("🔥  5 day streak · 14 cards due"), padding=12, border_radius=10, bgcolor=ft.Colors.BLUE_GREY_900)], vertical_alignment=ft.CrossAxisAlignment.CENTER),
-                            ft.Container(content=ft.Column([ft.Icon(ft.Icons.UPLOAD_FILE, size=30, color=ft.Colors.CYAN_300), ft.Text("Drop a PDF here or browse", size=20, weight=ft.FontWeight.BOLD), ft.Text("Supports lecture notes, textbooks, and scripts up to 50MB", color=ft.Colors.GREY_400)], horizontal_alignment=ft.CrossAxisAlignment.CENTER, alignment=ft.MainAxisAlignment.CENTER, spacing=8), height=130, border=ft.Border.all(1, ft.Colors.CYAN_700), border_radius=12, bgcolor=ft.Colors.BLUE_GREY_900, on_click=on_open_pdf),
-                            ft.Container(content=ft.Row([ft.Column([ft.Text("CONTINUE STUDYING", size=12, color=ft.Colors.GREY_400), ft.Text("No reviewer selected", size=22, weight=ft.FontWeight.BOLD), ft.Text("Open a PDF to start your first session", color=ft.Colors.GREY_400)], spacing=7), ft.Container(expand=True), ft.Button("Open PDF", icon=ft.Icons.ARROW_FORWARD, on_click=on_open_pdf)], spacing=20, vertical_alignment=ft.CrossAxisAlignment.CENTER), padding=24, border_radius=14, bgcolor=ft.Colors.BLUE_GREY_900),
+                            ft.Row([ft.Column([ft.Text("Welcome back, keep learning.", size=27, weight=ft.FontWeight.BOLD), ft.Text("Your study dashboard is up to date.", color="#857a70")], spacing=4), ft.Container(expand=True), ft.Container(content=ft.Text("🔥  5 day streak · 14 cards due"), padding=12, border_radius=10, bgcolor="#fffdfa")], vertical_alignment=ft.CrossAxisAlignment.CENTER),
+                            ft.Container(content=ft.Column([ft.Icon(ft.Icons.UPLOAD_FILE, size=30, color="#b96556"), ft.Text("Drop a PDF here or browse", size=20, weight=ft.FontWeight.BOLD), ft.Text("Supports lecture notes, textbooks, and scripts up to 50MB", color="#857a70")], horizontal_alignment=ft.CrossAxisAlignment.CENTER, alignment=ft.MainAxisAlignment.CENTER, spacing=8), height=130, border=ft.Border.all(1, "#b96556"), border_radius=12, bgcolor="#fffdfa", on_click=on_open_pdf),
+                            ft.Container(content=ft.Row([ft.Column([ft.Text("CONTINUE STUDYING", size=12, color="#b96556"), ft.Text("No reviewer selected", size=22, weight=ft.FontWeight.BOLD), ft.Text("Open a PDF to start your first session", color="#857a70")], spacing=7), ft.Container(expand=True), ft.Button("Open PDF", icon=ft.Icons.ARROW_FORWARD, on_click=on_open_pdf)], spacing=20, vertical_alignment=ft.CrossAxisAlignment.CENTER), padding=24, border_radius=14, bgcolor="#fffdfa"),
                             ft.Text("Study tools", size=20, weight=ft.FontWeight.BOLD),
                             ft.Row([ft.Container(content=ft.Column([ft.Icon(ft.Icons.SUMMARIZE, color=ft.Colors.CYAN_300), ft.Text("Summary", size=17, weight=ft.FontWeight.BOLD), ft.Text("Key takeaways & structured notes", color=ft.Colors.GREY_400)], spacing=9), padding=20, border_radius=12, bgcolor=ft.Colors.BLUE_GREY_900, expand=True), ft.Container(content=ft.Column([ft.Icon(ft.Icons.STYLE, color=ft.Colors.CYAN_300), ft.Text("Flashcards", size=17, weight=ft.FontWeight.BOLD), ft.Text("Spaced repetition active recall", color=ft.Colors.GREY_400)], spacing=9), padding=20, border_radius=12, bgcolor=ft.Colors.BLUE_GREY_900, expand=True), ft.Container(content=ft.Column([ft.Icon(ft.Icons.QUIZ, color=ft.Colors.CYAN_300), ft.Text("Quiz", size=17, weight=ft.FontWeight.BOLD), ft.Text("Test knowledge with smart MCQs", color=ft.Colors.GREY_400)], spacing=9), padding=20, border_radius=12, bgcolor=ft.Colors.BLUE_GREY_900, expand=True)], spacing=14),
                         ],
@@ -672,7 +672,7 @@ def main(page: ft.Page) -> None:
     top_bar = ft.Container(
         height=78,
         padding=ft.Padding(28, 0, 28, 0),
-        bgcolor=ft.Colors.with_opacity(0.96, ft.Colors.SURFACE_CONTAINER_HIGHEST),
+        bgcolor="#fffdfa",
         content=ft.Row(
         [
             ft.Row([ft.Icon(ft.Icons.AUTO_AWESOME, color=ft.Colors.CYAN_300), ft.Text("Lalamo", size=25, weight=ft.FontWeight.BOLD), ft.Text("v1.2", size=11, color=ft.Colors.GREY_400)], spacing=8),
@@ -703,7 +703,7 @@ def main(page: ft.Page) -> None:
         width=272,
         padding=12,
         border_radius=12,
-        bgcolor=ft.Colors.with_opacity(0.55, ft.Colors.SURFACE_CONTAINER_HIGHEST),
+        bgcolor="#f0e8dc",
     )
 
     main_content = ft.Row(
@@ -718,7 +718,7 @@ def main(page: ft.Page) -> None:
     def adapt_layout(e=None) -> None:
         compact = (page.width or 1000) < 700
         content_height = max(320, (page.height or 720) - 90)
-        page.bgcolor = "#f7f1e8" if compact else "#0d1217"
+        page.bgcolor = "#f7f1e8"
         sidebar.visible = not compact
         mobile_nav.visible = compact
         sidebar.width = min(260, max(180, (page.width or 1000) * 0.28))
