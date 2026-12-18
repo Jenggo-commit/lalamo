@@ -444,12 +444,31 @@ def main(page: ft.Page) -> None:
                 ft.Container(
                     content=ft.Column(
                         [
-                            ft.Icon(ft.Icons.PICTURE_AS_PDF, size=56, color=ft.Colors.CYAN_400),
-                            ft.Text("No PDF Selected", size=20, weight=ft.FontWeight.BOLD),
-                            ft.Text(
-                                "Click 'Open PDF' above to generate an offline summary, flashcards, and quiz.",
-                                color=ft.Colors.GREY_400,
+                            ft.Container(
+                                content=ft.Icon(ft.Icons.AUTO_AWESOME, size=42, color=ft.Colors.CYAN_300),
+                                width=86,
+                                height=86,
+                                border_radius=43,
+                                bgcolor=ft.Colors.BLUE_GREY_900,
+                                alignment=ft.Alignment(0, 0),
                             ),
+                            ft.Text("Turn any PDF into a study session", size=24, weight=ft.FontWeight.BOLD),
+                            ft.Text(
+                                "Generate a summary, flashcards, quiz, and recall practice in seconds.",
+                                color=ft.Colors.GREY_400,
+                                text_align=ft.TextAlign.CENTER,
+                            ),
+                            ft.Row(
+                                [
+                                    ft.Text("1", weight=ft.FontWeight.BOLD, color=ft.Colors.CYAN_300),
+                                    ft.Text("Open a text-based PDF"),
+                                    ft.Text("2", weight=ft.FontWeight.BOLD, color=ft.Colors.CYAN_300),
+                                    ft.Text("Study with active recall"),
+                                ],
+                                alignment=ft.MainAxisAlignment.CENTER,
+                                wrap=True,
+                            ),
+                            ft.Button("Open your first PDF", icon=ft.Icons.UPLOAD_FILE, on_click=on_open_pdf),
                         ],
                         horizontal_alignment=ft.CrossAxisAlignment.CENTER,
                         spacing=10,
