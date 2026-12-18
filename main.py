@@ -707,11 +707,16 @@ def main(page: ft.Page) -> None:
 
     refresh_decks_list()
     render_study_area()
-    page.add(
-        top_bar,
-        ft.Divider(height=1),
-        ft.Container(content=main_content, expand=True),
+    root_layout = ft.Column(
+        [
+            top_bar,
+            ft.Divider(height=1),
+            ft.Container(content=main_content, expand=True),
+        ],
+        expand=True,
+        spacing=0,
     )
+    page.add(root_layout)
     adapt_layout()
     # The initial controls are built before page.add() so the callbacks exist;
     # render once more after attachment to ensure the first frame contains content.
