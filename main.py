@@ -697,9 +697,12 @@ def main(page: ft.Page) -> None:
 
     def adapt_layout(e=None) -> None:
         compact = (page.width or 1000) < 700
+        content_height = max(320, (page.height or 720) - 90)
         sidebar.visible = not compact
         sidebar.width = min(260, max(180, (page.width or 1000) * 0.28))
         main_content.controls[2].padding = 4 if compact else 10
+        main_content.height = content_height
+        study_area.height = content_height - 20
         main_content.expand = True
         page.update()
 
