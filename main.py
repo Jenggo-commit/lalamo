@@ -13,6 +13,7 @@ def main(page: ft.Page) -> None:
     init_db()
     page.title = "Lalamo"
     page.theme_mode = ft.ThemeMode.DARK
+    page.expand = True
     page.padding = 20
     page.window_width = 1000
     page.window_height = 720
@@ -699,14 +700,19 @@ def main(page: ft.Page) -> None:
         sidebar.visible = not compact
         sidebar.width = min(260, max(180, (page.width or 1000) * 0.28))
         main_content.controls[2].padding = 4 if compact else 10
+        main_content.expand = True
         page.update()
 
     page.on_resized = adapt_layout
 
-    page.add(top_bar, ft.Divider(height=1), main_content)
-    adapt_layout()
     refresh_decks_list()
     render_study_area()
+    page.add(
+        top_bar,
+        ft.Divider(height=1),
+        ft.Container(content=main_content, expand=True),
+    )
+    adapt_layout()
 
 
 if __name__ == "__main__":
