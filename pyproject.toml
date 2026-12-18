@@ -12,3 +12,9 @@ dependencies = [
 
 [tool.flet.app]
 path = "."
+
+[tool.flet]
+project = "lalamo"
+product = "Lalamo"
+org = "com.lalamo"
+company = "Lalamo"
