@@ -713,6 +713,10 @@ def main(page: ft.Page) -> None:
         ft.Container(content=main_content, expand=True),
     )
     adapt_layout()
+    # The initial controls are built before page.add() so the callbacks exist;
+    # render once more after attachment to ensure the first frame contains content.
+    refresh_decks_list()
+    render_study_area()
 
 
 if __name__ == "__main__":
