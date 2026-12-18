@@ -41,6 +41,20 @@ def main(page: ft.Page) -> None:
 
     decks_column = ft.Column(spacing=6, scroll=ft.ScrollMode.AUTO, expand=True)
     study_area = ft.Column(expand=True, spacing=12)
+    mobile_nav = ft.Container(
+        visible=False,
+        height=76,
+        bgcolor="#f0e8dc",
+        border=ft.Border.only(top=ft.BorderSide(1, "#e9dfd2")),
+        content=ft.Row(
+            [
+                ft.TextButton("⌂\nLibrary", on_click=lambda e: render_study_area()),
+                ft.TextButton("☆\nSaved", on_click=lambda e: refresh_decks_list()),
+                ft.TextButton("✎\nNotes", on_click=lambda e: render_study_area()),
+            ],
+            alignment=ft.MainAxisAlignment.SPACE_AROUND,
+        ),
+    )
     search_field = ft.TextField(
         hint_text="Search reviewers",
         prefix_icon=ft.Icons.SEARCH,
@@ -704,7 +718,9 @@ def main(page: ft.Page) -> None:
     def adapt_layout(e=None) -> None:
         compact = (page.width or 1000) < 700
         content_height = max(320, (page.height or 720) - 90)
+        page.bgcolor = "#f7f1e8" if compact else "#0d1217"
         sidebar.visible = not compact
+        mobile_nav.visible = compact
         sidebar.width = min(260, max(180, (page.width or 1000) * 0.28))
         main_content.controls[2].padding = 4 if compact else 10
         main_content.height = content_height
@@ -721,6 +737,7 @@ def main(page: ft.Page) -> None:
             top_bar,
             ft.Divider(height=1),
             ft.Container(content=main_content, expand=True),
+            mobile_nav,
         ],
         expand=True,
         spacing=0,
