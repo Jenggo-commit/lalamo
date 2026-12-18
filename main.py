@@ -690,7 +690,7 @@ def main(page: ft.Page) -> None:
         [
             sidebar,
             ft.VerticalDivider(width=1),
-            ft.Container(content=study_area, expand=True, padding=10),
+            ft.Column([study_area], expand=True, spacing=0),
         ],
         expand=True,
     )
