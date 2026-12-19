@@ -186,10 +186,11 @@ def main(page: ft.Page) -> None:
         )
         items = [
             ft.Container(
-                content=ft.Text(f"• {point}", size=15),
-                padding=10,
-                border_radius=8,
-                bgcolor="#fffdfa",
+                content=ft.Row([ft.Icon(ft.Icons.CHECK_CIRCLE_OUTLINE, size=18, color=APPLE_BLUE), ft.Text(point, size=15, color=APPLE_TEXT)], spacing=10),
+                padding=14,
+                border_radius=12,
+                border=ft.Border.all(1, "#d2d2d7"),
+                bgcolor=APPLE_SURFACE,
             )
             for point in deck["summary"]
         ]
@@ -288,6 +289,20 @@ def main(page: ft.Page) -> None:
 
         return ft.Column(
             [
+                ft.Row(
+                    [
+                        ft.Text(f"Flashcards  ·  {idx + 1} of {len(cards)}", size=14, weight=ft.FontWeight.BOLD, color=APPLE_TEXT),
+                        ft.Container(expand=True),
+                        ft.Text(f"{state['cards_known']} known this session", size=12, color=APPLE_SECONDARY),
+                    ],
+                ),
+                ft.Container(
+                    content=ft.Container(width=max(8, int(520 * ((idx + 1) / len(cards)))), height=6, bgcolor=APPLE_BLUE, border_radius=3),
+                    height=6,
+                    bgcolor="#e5e5ea",
+                    border_radius=3,
+                    width=520,
+                ),
                 card_box,
                 ft.Row(
                     [
