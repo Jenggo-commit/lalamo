@@ -47,13 +47,31 @@ def _split_sentences(text: str) -> list[str]:
     ]
 
 
+def _dedupe_sentences(sentences: list[str]) -> list[str]:
+    """Remove near-duplicates caused by repeated PDF headers and recap sections."""
+    result: list[str] = []
+    fingerprints: list[set[str]] = []
+    for sentence in sentences:
+        words = set(re.findall(r"\b[a-zA-Z]{4,}\b", sentence.lower())) - STOPWORDS
+        if not words:
+            continue
+        duplicate = any(
+            len(words & prior) / max(1, len(words | prior)) >= 0.72
+            for prior in fingerprints
+        )
+        if not duplicate:
+            result.append(sentence)
+            fingerprints.append(words)
+    return result
+
+
 def _word_frequencies(text: str) -> Counter[str]:
     words = re.findall(r"\b[a-zA-Z]{4,}\b", text.lower())
     return Counter(w for w in words if w not in STOPWORDS)
 
 
 def _generate_offline_nlp(text: str, max_items: int = 10) -> ReviewerData:
-    sentences = _split_sentences(text)
+    sentences = _dedupe_sentences(_split_sentences(text))
     if not sentences:
         return ReviewerData(
             summary=["Not enough readable text found in this PDF."],
