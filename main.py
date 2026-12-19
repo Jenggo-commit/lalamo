@@ -10,6 +10,11 @@ from core.storage import delete_deck, init_db, list_decks, save_deck
 
 
 def main(page: ft.Page) -> None:
+    APPLE_BLUE = "#0071e3"
+    APPLE_TEXT = "#1d1d1f"
+    APPLE_SECONDARY = "#6e6e73"
+    APPLE_BG = "#f5f5f7"
+    APPLE_SURFACE = "#ffffff"
     init_db()
     page.title = "Lalamo"
     page.theme_mode = ft.ThemeMode.LIGHT
@@ -36,7 +41,7 @@ def main(page: ft.Page) -> None:
         state["active_deck"] = state["decks"][0]
 
     use_ollama_switch = ft.Switch(label="Use Local Ollama (if running)", value=False)
-    status_text = ft.Text("Drop or pick a PDF to generate an offline reviewer.", color=ft.Colors.GREY_400)
+    status_text = ft.Text("Drop or pick a PDF to generate an offline reviewer.", color=APPLE_SECONDARY)
     progress_ring = ft.ProgressRing(visible=False, width=20, height=20)
 
     decks_column = ft.Column(spacing=6, scroll=ft.ScrollMode.AUTO, expand=True)
@@ -107,7 +112,7 @@ def main(page: ft.Page) -> None:
                                     ft.Text(
                                         f"{deck['page_count']} pages • {len(deck['flashcards'])} cards",
                                         size=11,
-                                        color=ft.Colors.GREY_400,
+                                        color=APPLE_SECONDARY,
                                     ),
                                 ],
                                 expand=True,
@@ -171,7 +176,7 @@ def main(page: ft.Page) -> None:
         stats = ft.Text(
             f"{deck['page_count']} pages • {len(deck['flashcards'])} flashcards • {len(deck['quiz'])} quiz questions",
             size=12,
-            color=ft.Colors.GREY_400,
+            color=APPLE_SECONDARY,
         )
         items = [
             ft.Container(
@@ -214,7 +219,7 @@ def main(page: ft.Page) -> None:
                         "ANSWER" if showing_ans else "QUESTION",
                         size=12,
                         weight=ft.FontWeight.BOLD,
-                        color=ft.Colors.AMBER_300 if showing_ans else ft.Colors.CYAN_300,
+                        color="#ff9f0a" if showing_ans else APPLE_BLUE,
                     ),
                     ft.Text(
                         card["answer"] if showing_ans else card["question"],
@@ -292,7 +297,7 @@ def main(page: ft.Page) -> None:
                         ft.Text(
                             f"Session: {state['cards_known']} known / {state['cards_rated']} rated",
                             size=12,
-                            color=ft.Colors.GREY_400,
+                            color=APPLE_SECONDARY,
                         ),
                         ft.Button("Review Again", on_click=lambda e: rate_card(False)),
                         ft.Button("Got It", on_click=lambda e: rate_card(True)),
@@ -366,7 +371,7 @@ def main(page: ft.Page) -> None:
                 ft.Text(
                     f"Question {state['quiz_index'] + 1} / {len(quiz)}  •  Score: {state['quiz_score']}",
                     size=13,
-                    color=ft.Colors.GREY_400,
+                    color=APPLE_SECONDARY,
                 ),
                 ft.Container(
                     content=ft.Text(q["question"], size=16),
@@ -530,7 +535,7 @@ def main(page: ft.Page) -> None:
         state["processing"] = True
         open_button.disabled = True
         progress_ring.visible = True
-        status_text.color = ft.Colors.GREY_400
+        status_text.color = APPLE_SECONDARY
         status_text.value = f"Reading {files[0].name}..."
         page.update()
 
@@ -675,7 +680,7 @@ def main(page: ft.Page) -> None:
         bgcolor="#fffdfa",
         content=ft.Row(
         [
-            ft.Row([ft.Icon(ft.Icons.AUTO_AWESOME, color=ft.Colors.CYAN_300), ft.Text("Lalamo", size=25, weight=ft.FontWeight.BOLD), ft.Text("v1.2", size=11, color=ft.Colors.GREY_400)], spacing=8),
+            ft.Row([ft.Icon(ft.Icons.AUTO_AWESOME, color=APPLE_BLUE), ft.Text("Lalamo", size=25, weight=ft.FontWeight.BOLD, color=APPLE_TEXT), ft.Text("v1.8", size=11, color=APPLE_SECONDARY)], spacing=8),
             ft.Container(content=search_field, width=410, expand=True),
             ft.Container(expand=True),
             open_button,
