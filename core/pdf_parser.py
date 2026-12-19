@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 from pathlib import Path
+import re
 from pypdf import PdfReader
 
 
@@ -18,7 +19,9 @@ def extract_pdf_text(file_path: str) -> PdfContent:
 
     for page in reader.pages:
         extracted = page.extract_text() or ""
-        cleaned = " ".join(extracted.split())
+        extracted = re.sub(r"-\s*\n\s*", "", extracted)
+        extracted = re.sub(r"\s*\n\s*", " ", extracted)
+        cleaned = re.sub(r"\s+", " ", extracted).strip()
         if cleaned:
             pages_text.append(cleaned)
 

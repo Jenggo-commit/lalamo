@@ -13,6 +13,8 @@ STOPWORDS = {
     "them", "these", "those", "such", "also", "more", "most", "other", "some",
     "only", "over", "each", "when", "where", "while", "what", "who", "how",
     "been", "being", "its", "one", "two", "use", "used", "using", "may",
+    "many", "much", "often", "why", "how", "when", "where", "what", "which",
+    "section", "chapter", "figure", "table", "example", "following",
 }
 
 
