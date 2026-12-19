@@ -1,4 +1,5 @@
 import flet as ft
+from datetime import datetime
 from core.pdf_parser import extract_pdf_text
 from core.reviewer_gen import generate_reviewer
 from core.storage import delete_deck, init_db, list_decks, save_deck, update_card_progress
@@ -132,6 +133,8 @@ def main(page: ft.Page) -> None:
         idx = state["card_index"] % len(cards)
         card = cards[idx]
         showing_ans = state["show_answer"]
+        card_progress = deck.get("progress", {}).get(str(idx), {})
+        due_text = "New card" if not card_progress else f"Next review: {card_progress.get('due', 'scheduled')[:10]}"
 
         def flip_card(e) -> None:
             state["show_answer"] = not state["show_answer"]
@@ -155,7 +158,7 @@ def main(page: ft.Page) -> None:
             content=ft.Column(
                 [
                     ft.Text(
-                        "ANSWER" if showing_ans else "QUESTION",
+                        f"{'ANSWER' if showing_ans else 'QUESTION'}  ·  {due_text}",
                         size=12,
                         weight=ft.FontWeight.BOLD,
                         color=ft.Colors.AMBER_300 if showing_ans else ACCENT,

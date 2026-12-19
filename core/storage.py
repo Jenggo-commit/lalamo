@@ -136,6 +136,16 @@ def update_card_progress(deck_id: int, card_index: int, rating: str) -> None:
     with get_connection() as conn:
         row = conn.execute("SELECT progress_json FROM decks WHERE id = ?", (deck_id,)).fetchone()
         progress = _read_json(row["progress_json"], {}) if row else {}
-        progress[str(card_index)] = {"rating": rating, "updated_at": __import__("datetime").datetime.now().isoformat()}
+        from datetime import datetime, timedelta
+        previous = progress.get(str(card_index), {})
+        old_interval = int(previous.get("interval", 0) or 0)
+        intervals = {"again": 0, "hard": max(1, old_interval), "good": max(1, old_interval * 2 or 1)}
+        interval = intervals.get(rating, 1)
+        progress[str(card_index)] = {
+            "rating": rating,
+            "interval": interval,
+            "due": (datetime.now() + timedelta(days=interval)).isoformat(),
+            "updated_at": datetime.now().isoformat(),
+        }
         conn.execute("UPDATE decks SET progress_json = ? WHERE id = ?", (json.dumps(progress), deck_id))
         conn.commit()
