@@ -44,7 +44,7 @@ def main(page: ft.Page) -> None:
     mobile_nav = ft.Container(
         visible=False,
         height=76,
-        bgcolor="#f0e8dc",
+        bgcolor="#f5f5f7",
         border=ft.Border.only(top=ft.BorderSide(1, "#e9dfd2")),
         content=ft.Row(
             [
@@ -458,11 +458,11 @@ def main(page: ft.Page) -> None:
                 ft.Container(
                     content=ft.Column(
                         [
-                            ft.Row([ft.Column([ft.Text("Welcome back, keep learning.", size=27, weight=ft.FontWeight.BOLD), ft.Text("Your study dashboard is up to date.", color="#857a70")], spacing=4), ft.Container(expand=True), ft.Container(content=ft.Text("🔥  5 day streak · 14 cards due"), padding=12, border_radius=10, bgcolor="#fffdfa")], vertical_alignment=ft.CrossAxisAlignment.CENTER),
-                            ft.Container(content=ft.Column([ft.Icon(ft.Icons.UPLOAD_FILE, size=30, color="#b96556"), ft.Text("Drop a PDF here or browse", size=20, weight=ft.FontWeight.BOLD), ft.Text("Supports lecture notes, textbooks, and scripts up to 50MB", color="#857a70")], horizontal_alignment=ft.CrossAxisAlignment.CENTER, alignment=ft.MainAxisAlignment.CENTER, spacing=8), height=130, border=ft.Border.all(1, "#b96556"), border_radius=12, bgcolor="#fffdfa", on_click=on_open_pdf),
-                            ft.Container(content=ft.Row([ft.Column([ft.Text("CONTINUE STUDYING", size=12, color="#b96556"), ft.Text("No reviewer selected", size=22, weight=ft.FontWeight.BOLD), ft.Text("Open a PDF to start your first session", color="#857a70")], spacing=7), ft.Container(expand=True), ft.Button("Open PDF", icon=ft.Icons.ARROW_FORWARD, on_click=on_open_pdf)], spacing=20, vertical_alignment=ft.CrossAxisAlignment.CENTER), padding=24, border_radius=14, bgcolor="#fffdfa"),
+                            ft.Row([ft.Column([ft.Text("Welcome back, keep learning.", size=27, weight=ft.FontWeight.BOLD, color="#1d1d1f"), ft.Text("Your study dashboard is up to date.", color="#6e6e73")], spacing=4), ft.Container(expand=True), ft.Container(content=ft.Text("🔥  5 day streak · 14 cards due", color="#1d1d1f"), padding=12, border_radius=12, bgcolor="#ffffff")], vertical_alignment=ft.CrossAxisAlignment.CENTER),
+                            ft.Container(content=ft.Column([ft.Icon(ft.Icons.UPLOAD_FILE, size=30, color="#0071e3"), ft.Text("Drop a PDF here or browse", size=20, weight=ft.FontWeight.BOLD, color="#1d1d1f"), ft.Text("Supports lecture notes, textbooks, and scripts up to 50MB", color="#6e6e73")], horizontal_alignment=ft.CrossAxisAlignment.CENTER, alignment=ft.MainAxisAlignment.CENTER, spacing=8), height=130, border=ft.Border.all(1, "#0071e3"), border_radius=16, bgcolor="#ffffff", on_click=on_open_pdf),
+                            ft.Container(content=ft.Row([ft.Column([ft.Text("CONTINUE STUDYING", size=12, color="#0071e3"), ft.Text("No reviewer selected", size=22, weight=ft.FontWeight.BOLD, color="#1d1d1f"), ft.Text("Open a PDF to start your first session", color="#6e6e73")], spacing=7), ft.Container(expand=True), ft.Button("Open PDF", icon=ft.Icons.ARROW_FORWARD, on_click=on_open_pdf)], spacing=20, vertical_alignment=ft.CrossAxisAlignment.CENTER), padding=24, border_radius=16, bgcolor="#ffffff"),
                             ft.Text("Study tools", size=20, weight=ft.FontWeight.BOLD),
-                            ft.Row([ft.Container(content=ft.Column([ft.Icon(ft.Icons.SUMMARIZE, color="#b96556"), ft.Text("Summary", size=17, weight=ft.FontWeight.BOLD, color="#29243c"), ft.Text("Key takeaways & structured notes", color="#857a70")], spacing=9), padding=20, border=ft.Border.all(1, "#e9dfd2"), border_radius=12, bgcolor="#fffdfa", expand=True), ft.Container(content=ft.Column([ft.Icon(ft.Icons.STYLE, color="#b96556"), ft.Text("Flashcards", size=17, weight=ft.FontWeight.BOLD, color="#29243c"), ft.Text("Spaced repetition active recall", color="#857a70")], spacing=9), padding=20, border=ft.Border.all(1, "#e9dfd2"), border_radius=12, bgcolor="#fffdfa", expand=True), ft.Container(content=ft.Column([ft.Icon(ft.Icons.QUIZ, color="#b96556"), ft.Text("Quiz", size=17, weight=ft.FontWeight.BOLD, color="#29243c"), ft.Text("Test knowledge with smart MCQs", color="#857a70")], spacing=9), padding=20, border=ft.Border.all(1, "#e9dfd2"), border_radius=12, bgcolor="#fffdfa", expand=True)], spacing=14),
+                            ft.Row([ft.Container(content=ft.Column([ft.Icon(ft.Icons.SUMMARIZE, color="#0071e3"), ft.Text("Summary", size=17, weight=ft.FontWeight.BOLD, color="#1d1d1f"), ft.Text("Key takeaways & structured notes", color="#6e6e73")], spacing=9), padding=20, border=ft.Border.all(1, "#d2d2d7"), border_radius=16, bgcolor="#ffffff", expand=True), ft.Container(content=ft.Column([ft.Icon(ft.Icons.STYLE, color="#0071e3"), ft.Text("Flashcards", size=17, weight=ft.FontWeight.BOLD, color="#1d1d1f"), ft.Text("Spaced repetition active recall", color="#6e6e73")], spacing=9), padding=20, border=ft.Border.all(1, "#d2d2d7"), border_radius=16, bgcolor="#ffffff", expand=True), ft.Container(content=ft.Column([ft.Icon(ft.Icons.QUIZ, color="#0071e3"), ft.Text("Quiz", size=17, weight=ft.FontWeight.BOLD, color="#1d1d1f"), ft.Text("Test knowledge with smart MCQs", color="#6e6e73")], spacing=9), padding=20, border=ft.Border.all(1, "#d2d2d7"), border_radius=16, bgcolor="#ffffff", expand=True)], spacing=14),
                         ],
                         horizontal_alignment=ft.CrossAxisAlignment.CENTER,
                         spacing=10,
@@ -717,7 +717,7 @@ def main(page: ft.Page) -> None:
     def adapt_layout(e=None) -> None:
         compact = (page.width or 1000) < 700
         content_height = max(320, (page.height or 720) - 90)
-        page.bgcolor = "#f7f1e8"
+        page.bgcolor = "#f5f5f7"
         sidebar.visible = not compact
         mobile_nav.visible = compact
         sidebar.width = min(260, max(180, (page.width or 1000) * 0.28))
