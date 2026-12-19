@@ -149,3 +149,15 @@ def update_card_progress(deck_id: int, card_index: int, rating: str) -> None:
         }
         conn.execute("UPDATE decks SET progress_json = ? WHERE id = ?", (json.dumps(progress), deck_id))
         conn.commit()
+
+
+def update_flashcard(deck_id: int, card_index: int, question: str, answer: str) -> None:
+    init_db()
+    with get_connection() as conn:
+        row = conn.execute("SELECT flashcards_json FROM decks WHERE id = ?", (deck_id,)).fetchone()
+        cards = _read_json(row["flashcards_json"], []) if row else []
+        if not isinstance(cards, list) or not 0 <= card_index < len(cards):
+            return
+        cards[card_index] = {"question": question.strip(), "answer": answer.strip()}
+        conn.execute("UPDATE decks SET flashcards_json = ? WHERE id = ?", (json.dumps(cards), deck_id))
+        conn.commit()

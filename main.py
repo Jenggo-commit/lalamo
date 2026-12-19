@@ -2,7 +2,7 @@ import flet as ft
 from datetime import datetime
 from core.pdf_parser import extract_pdf_text
 from core.reviewer_gen import generate_reviewer
-from core.storage import delete_deck, init_db, list_decks, save_deck, update_card_progress
+from core.storage import delete_deck, init_db, list_decks, save_deck, update_card_progress, update_flashcard
 
 
 BG = "#0B1120"
@@ -173,6 +173,24 @@ def main(page: ft.Page) -> None:
             state["card_index"] = 0
             render_study_area(selected_tab=1)
 
+        def edit_card(e) -> None:
+            question_input = ft.TextField(label="Question", value=card["question"], multiline=True)
+            answer_input = ft.TextField(label="Answer", value=card["answer"], multiline=True)
+
+            def save_edit(event) -> None:
+                update_flashcard(deck["id"], idx, question_input.value or "", answer_input.value or "")
+                state["decks"] = list_decks()
+                state["active_deck"] = next(item for item in state["decks"] if item["id"] == deck["id"])
+                page.pop_dialog()
+                render_study_area(selected_tab=1)
+
+            page.show_dialog(ft.AlertDialog(
+                modal=True,
+                title=ft.Text("Edit flashcard"),
+                content=ft.Column([question_input, answer_input], tight=True, width=520),
+                actions=[ft.TextButton("Cancel", on_click=lambda event: page.pop_dialog()), ft.TextButton("Save", on_click=save_edit)],
+            ))
+
         card_box = ft.Container(
             content=ft.Column(
                 [
@@ -248,6 +266,7 @@ def main(page: ft.Page) -> None:
                 answer_feedback,
                 ft.Row(
                     [
+                        ft.Button("Edit card", icon=ft.Icons.EDIT, on_click=edit_card),
                         ft.Button("Cram all" if not state["cram_mode"] else "Due only", icon=ft.Icons.ALL_INCLUSIVE, on_click=toggle_cram),
                         ft.Button("Again", icon=ft.Icons.REPLAY, on_click=lambda e: rate_card("again")),
                         ft.Button("Hard", icon=ft.Icons.TUNE, on_click=lambda e: rate_card("hard")),
