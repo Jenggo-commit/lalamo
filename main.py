@@ -51,6 +51,11 @@ def main(page: ft.Page) -> None:
             )
         for deck in state["decks"]:
             is_active = state["active_deck"] and state["active_deck"]["id"] == deck["id"]
+            now = datetime.now().isoformat()
+            due_count = sum(
+                1 for item in deck.get("progress", {}).values()
+                if not item.get("due") or item.get("due", "") <= now
+            )
             decks_column.controls.append(
                 ft.Container(
                     content=ft.Row(
@@ -65,7 +70,7 @@ def main(page: ft.Page) -> None:
                                         overflow=ft.TextOverflow.ELLIPSIS,
                                     ),
                                     ft.Text(
-                                        f"{deck['page_count']} pages • {len(deck['flashcards'])} cards",
+                                        f"{deck['page_count']} pages • {len(deck['flashcards'])} cards • {due_count} due",
                                         size=11,
                                         color=MUTED,
                                     ),
@@ -130,7 +135,14 @@ def main(page: ft.Page) -> None:
         if not cards:
             return ft.Text("No flashcards generated for this PDF.", color=MUTED)
 
-        idx = state["card_index"] % len(cards)
+        now = datetime.now().isoformat()
+        due_indices = [
+            index for index in range(len(cards))
+            if not deck.get("progress", {}).get(str(index), {}).get("due")
+            or deck.get("progress", {}).get(str(index), {}).get("due", "") <= now
+        ]
+        queue = due_indices or list(range(len(cards)))
+        idx = queue[state["card_index"] % len(queue)]
         card = cards[idx]
         showing_ans = state["show_answer"]
         card_progress = deck.get("progress", {}).get(str(idx), {})
@@ -210,7 +222,7 @@ def main(page: ft.Page) -> None:
         controls = ft.Row(
             [
                 ft.Button("Previous", icon=ft.Icons.ARROW_BACK, on_click=prev_card),
-                ft.Text(f"Card {idx + 1} / {len(cards)}", size=14, color=MUTED),
+                ft.Text(f"Due card {queue.index(idx) + 1} / {len(queue)}", size=14, color=MUTED),
                 ft.Button("Next", icon=ft.Icons.ARROW_FORWARD, on_click=next_card),
             ],
             alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
