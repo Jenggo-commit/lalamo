@@ -70,10 +70,21 @@ def _generate_offline_nlp(text: str, max_items: int = 10) -> ReviewerData:
         scored.append((score, idx, sent))
 
     scored.sort(key=lambda x: x[0], reverse=True)
-    # Cover the whole PDF by picking top sentences across chunks
-    summary_limit = min(18, max(8, len(sentences) // 4))
-    top_summary_indices = sorted(idx for _, idx, _ in scored[: min(summary_limit, len(scored))])
+    # Select from evenly spaced document sections so long PDFs do not collapse
+    # into a summary of only the most repetitive early concepts.
+    summary_limit = min(24, max(8, len(sentences) // 10))
+    chunk_size = max(1, len(sentences) // max(1, summary_limit))
+    selected: list[tuple[float, int, str]] = []
+    for start in range(0, len(sentences), chunk_size):
+        chunk = [item for item in scored if start <= item[1] < start + chunk_size]
+        if chunk:
+            selected.append(max(chunk, key=lambda item: item[0]))
+    selected.sort(key=lambda item: item[1])
+    top_summary_indices = [idx for _, idx, _ in selected[:summary_limit]]
     summary = [sentences[i] for i in top_summary_indices]
+    rng = random.Random()
+    candidate_pool = list(scored)
+    rng.shuffle(candidate_pool)
 
     # Flashcards: prefer definition-style sentences ("X is ...", "X refers to ...", "X: ...")
     flashcards: list[dict[str, str]] = []
@@ -83,7 +94,7 @@ def _generate_offline_nlp(text: str, max_items: int = 10) -> ReviewerData:
         r"(?:is defined as|refers to|means|is a|is an|is the|are)\s+(.+)$"
     )
 
-    for _, _, sent in scored:
+    for _, _, sent in candidate_pool:
         if len(flashcards) >= max_items:
             break
         match = def_pattern.match(sent)
@@ -104,7 +115,7 @@ def _generate_offline_nlp(text: str, max_items: int = 10) -> ReviewerData:
 
     # Fill remaining flashcards with key-concept cloze cards
     vocab_pool = [w for w, _ in freq.most_common(60)]
-    for _, _, sent in scored:
+    for _, _, sent in candidate_pool:
         if len(flashcards) >= max_items:
             break
         if sent in used_sentences:
@@ -122,8 +133,9 @@ def _generate_offline_nlp(text: str, max_items: int = 10) -> ReviewerData:
 
     # Multiple-choice quiz
     quiz: list[dict[str, Any]] = []
-    rng = random.Random(42)
-    for _, _, sent in scored:
+    quiz_pool = list(candidate_pool)
+    rng.shuffle(quiz_pool)
+    for _, _, sent in quiz_pool:
         if len(quiz) >= max_items:
             break
         candidates = [
@@ -164,7 +176,12 @@ def _generate_offline_nlp(text: str, max_items: int = 10) -> ReviewerData:
 
 def _try_ollama(text: str, model: str = "llama3.2") -> ReviewerData | None:
     """Optionally use a local Ollama instance if running; return None otherwise."""
-    snippet = text[:8000]
+    if len(text) <= 12000:
+        snippet = text
+    else:
+        # Give the local model representative context from the whole document.
+        third = 4000
+        snippet = text[:third] + "\n[...middle of document... ]\n" + text[len(text) // 2 - third // 2:len(text) // 2 + third // 2] + "\n[...end of document... ]\n" + text[-third:]
     prompt = (
         "You are a study assistant. Based ONLY on the text below, return valid JSON with keys: "
         '"summary" (list of 5 concise bullet strings), '
