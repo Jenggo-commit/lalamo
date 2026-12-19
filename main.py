@@ -85,7 +85,7 @@ def main(page: ft.Page) -> None:
                     padding=12,
                     border_radius=10,
                     bgcolor=CARD if is_active else SURFACE,
-                    border=ft.border.all(1, ACCENT if is_active else "#1F2937"),
+                    border=ft.Border.all(1, ACCENT if is_active else "#1F2937"),
                     on_click=lambda e, d=deck: select_deck(d),
                 )
             )
@@ -118,7 +118,7 @@ def main(page: ft.Page) -> None:
                 padding=12,
                 border_radius=10,
                 bgcolor=SURFACE,
-                border=ft.border.all(1, "#1F2937"),
+                border=ft.Border.all(1, "#1F2937"),
             )
             for point in deck["summary"]
         ]
@@ -176,7 +176,7 @@ def main(page: ft.Page) -> None:
             padding=24,
             border_radius=14,
             bgcolor=CARD if showing_ans else SURFACE,
-            border=ft.border.all(1, "#334155"),
+            border=ft.Border.all(1, "#334155"),
             on_click=flip_card,
             alignment=ft.Alignment(0, 0),
         )
@@ -302,7 +302,7 @@ def main(page: ft.Page) -> None:
                     padding=16,
                     border_radius=10,
                     bgcolor=SURFACE,
-                    border=ft.border.all(1, "#1F2937"),
+                    border=ft.Border.all(1, "#1F2937"),
                 ),
                 *option_buttons,
                 feedback,
@@ -367,7 +367,7 @@ def main(page: ft.Page) -> None:
             padding=24,
             border_radius=14,
             bgcolor=CARD if revealed else SURFACE,
-            border=ft.border.all(1, "#334155"),
+                    border=ft.Border.all(1, "#334155"),
             alignment=ft.Alignment(0, 0),
         )
 
@@ -509,7 +509,7 @@ def main(page: ft.Page) -> None:
         padding=14,
         border_radius=12,
         bgcolor=SURFACE,
-        border=ft.border.all(1, "#1F2937"),
+        border=ft.Border.all(1, "#1F2937"),
     )
 
     main_content = ft.Row(
