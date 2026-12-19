@@ -462,7 +462,7 @@ def main(page: ft.Page) -> None:
                             ft.Container(content=ft.Column([ft.Icon(ft.Icons.UPLOAD_FILE, size=30, color="#b96556"), ft.Text("Drop a PDF here or browse", size=20, weight=ft.FontWeight.BOLD), ft.Text("Supports lecture notes, textbooks, and scripts up to 50MB", color="#857a70")], horizontal_alignment=ft.CrossAxisAlignment.CENTER, alignment=ft.MainAxisAlignment.CENTER, spacing=8), height=130, border=ft.Border.all(1, "#b96556"), border_radius=12, bgcolor="#fffdfa", on_click=on_open_pdf),
                             ft.Container(content=ft.Row([ft.Column([ft.Text("CONTINUE STUDYING", size=12, color="#b96556"), ft.Text("No reviewer selected", size=22, weight=ft.FontWeight.BOLD), ft.Text("Open a PDF to start your first session", color="#857a70")], spacing=7), ft.Container(expand=True), ft.Button("Open PDF", icon=ft.Icons.ARROW_FORWARD, on_click=on_open_pdf)], spacing=20, vertical_alignment=ft.CrossAxisAlignment.CENTER), padding=24, border_radius=14, bgcolor="#fffdfa"),
                             ft.Text("Study tools", size=20, weight=ft.FontWeight.BOLD),
-                            ft.Row([ft.Container(content=ft.Column([ft.Icon(ft.Icons.SUMMARIZE, color=ft.Colors.CYAN_300), ft.Text("Summary", size=17, weight=ft.FontWeight.BOLD), ft.Text("Key takeaways & structured notes", color=ft.Colors.GREY_400)], spacing=9), padding=20, border_radius=12, bgcolor=ft.Colors.BLUE_GREY_900, expand=True), ft.Container(content=ft.Column([ft.Icon(ft.Icons.STYLE, color=ft.Colors.CYAN_300), ft.Text("Flashcards", size=17, weight=ft.FontWeight.BOLD), ft.Text("Spaced repetition active recall", color=ft.Colors.GREY_400)], spacing=9), padding=20, border_radius=12, bgcolor=ft.Colors.BLUE_GREY_900, expand=True), ft.Container(content=ft.Column([ft.Icon(ft.Icons.QUIZ, color=ft.Colors.CYAN_300), ft.Text("Quiz", size=17, weight=ft.FontWeight.BOLD), ft.Text("Test knowledge with smart MCQs", color=ft.Colors.GREY_400)], spacing=9), padding=20, border_radius=12, bgcolor=ft.Colors.BLUE_GREY_900, expand=True)], spacing=14),
+                            ft.Row([ft.Container(content=ft.Column([ft.Icon(ft.Icons.SUMMARIZE, color="#b96556"), ft.Text("Summary", size=17, weight=ft.FontWeight.BOLD, color="#29243c"), ft.Text("Key takeaways & structured notes", color="#857a70")], spacing=9), padding=20, border=ft.Border.all(1, "#e9dfd2"), border_radius=12, bgcolor="#fffdfa", expand=True), ft.Container(content=ft.Column([ft.Icon(ft.Icons.STYLE, color="#b96556"), ft.Text("Flashcards", size=17, weight=ft.FontWeight.BOLD, color="#29243c"), ft.Text("Spaced repetition active recall", color="#857a70")], spacing=9), padding=20, border=ft.Border.all(1, "#e9dfd2"), border_radius=12, bgcolor="#fffdfa", expand=True), ft.Container(content=ft.Column([ft.Icon(ft.Icons.QUIZ, color="#b96556"), ft.Text("Quiz", size=17, weight=ft.FontWeight.BOLD, color="#29243c"), ft.Text("Test knowledge with smart MCQs", color="#857a70")], spacing=9), padding=20, border=ft.Border.all(1, "#e9dfd2"), border_radius=12, bgcolor="#fffdfa", expand=True)], spacing=14),
                         ],
                         horizontal_alignment=ft.CrossAxisAlignment.CENTER,
                         spacing=10,
@@ -676,8 +676,7 @@ def main(page: ft.Page) -> None:
         content=ft.Row(
         [
             ft.Row([ft.Icon(ft.Icons.AUTO_AWESOME, color=ft.Colors.CYAN_300), ft.Text("Lalamo", size=25, weight=ft.FontWeight.BOLD), ft.Text("v1.2", size=11, color=ft.Colors.GREY_400)], spacing=8),
-            ft.Container(width=220),
-            ft.Container(content=search_field, width=410),
+            ft.Container(content=search_field, width=410, expand=True),
             ft.Container(expand=True),
             open_button,
             import_button,
@@ -710,7 +709,7 @@ def main(page: ft.Page) -> None:
         [
             sidebar,
             ft.VerticalDivider(width=1),
-            ft.Column([study_area], expand=True, spacing=0),
+            ft.Container(content=ft.Column([study_area], expand=True, spacing=0), expand=True, bgcolor="#f7f1e8", padding=10),
         ],
         expand=True,
     )
