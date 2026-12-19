@@ -36,10 +36,14 @@ def init_db() -> None:
                 summary_json TEXT NOT NULL,
                 flashcards_json TEXT NOT NULL,
                 quiz_json TEXT NOT NULL,
+                progress_json TEXT NOT NULL DEFAULT '{}',
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             )
             """
         )
+        columns = {row[1] for row in conn.execute("PRAGMA table_info(decks)").fetchall()}
+        if "progress_json" not in columns:
+            conn.execute("ALTER TABLE decks ADD COLUMN progress_json TEXT NOT NULL DEFAULT '{}' ")
         conn.commit()
 
 
@@ -55,8 +59,8 @@ def save_deck(
     with get_connection() as conn:
         cursor = conn.execute(
             """
-            INSERT INTO decks (title, source_file, page_count, summary_json, flashcards_json, quiz_json)
-            VALUES (?, ?, ?, ?, ?, ?)
+            INSERT INTO decks (title, source_file, page_count, summary_json, flashcards_json, quiz_json, progress_json)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 title,
@@ -65,6 +69,7 @@ def save_deck(
                 json.dumps(summary),
                 json.dumps(flashcards),
                 json.dumps(quiz),
+                json.dumps({}),
             ),
         )
         conn.commit()
@@ -75,7 +80,7 @@ def list_decks() -> list[dict[str, Any]]:
     init_db()
     with get_connection() as conn:
         rows = conn.execute(
-            "SELECT id, title, source_file, page_count, summary_json, flashcards_json, quiz_json, created_at "
+            "SELECT id, title, source_file, page_count, summary_json, flashcards_json, quiz_json, progress_json, created_at "
             "FROM decks ORDER BY id DESC"
         ).fetchall()
 
@@ -84,6 +89,7 @@ def list_decks() -> list[dict[str, Any]]:
         summary = _read_json(row["summary_json"], [])
         flashcards = _read_json(row["flashcards_json"], [])
         quiz = _read_json(row["quiz_json"], [])
+        progress = _read_json(row["progress_json"], {})
         if not isinstance(summary, list):
             summary = []
         if not isinstance(flashcards, list):
@@ -111,6 +117,7 @@ def list_decks() -> list[dict[str, Any]]:
                     and isinstance(item.get("answer"), str)
                     and item["answer"] in item["options"]
                 ],
+                "progress": progress if isinstance(progress, dict) else {},
                 "created_at": row["created_at"],
             }
         )
@@ -121,4 +128,14 @@ def delete_deck(deck_id: int) -> None:
     init_db()
     with get_connection() as conn:
         conn.execute("DELETE FROM decks WHERE id = ?", (deck_id,))
+        conn.commit()
+
+
+def update_card_progress(deck_id: int, card_index: int, rating: str) -> None:
+    init_db()
+    with get_connection() as conn:
+        row = conn.execute("SELECT progress_json FROM decks WHERE id = ?", (deck_id,)).fetchone()
+        progress = _read_json(row["progress_json"], {}) if row else {}
+        progress[str(card_index)] = {"rating": rating, "updated_at": __import__("datetime").datetime.now().isoformat()}
+        conn.execute("UPDATE decks SET progress_json = ? WHERE id = ?", (json.dumps(progress), deck_id))
         conn.commit()
