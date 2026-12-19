@@ -134,7 +134,8 @@ def main(page: ft.Page) -> None:
                     ),
                     padding=10,
                     border_radius=8,
-                    bgcolor="#eadbd5" if is_active else "#fffdfa",
+                    bgcolor="#e8f2ff" if is_active else "#ffffff",
+                    border=ft.Border.all(1, "#0071e3" if is_active else "#d2d2d7"),
                     on_click=lambda e, d=deck: select_deck(d),
                 )
             )
@@ -241,7 +242,7 @@ def main(page: ft.Page) -> None:
                 horizontal_alignment=ft.CrossAxisAlignment.CENTER,
                 spacing=14,
             ),
-            height=260,
+            height=340,
             padding=24,
             border_radius=14,
                 bgcolor="#eadbd5" if showing_ans else "#fffdfa",
@@ -315,6 +316,7 @@ def main(page: ft.Page) -> None:
             spacing=12,
             horizontal_alignment=ft.CrossAxisAlignment.CENTER,
             expand=True,
+            alignment=ft.MainAxisAlignment.CENTER,
         )
 
     def build_quiz_tab(deck: dict) -> ft.Control:
