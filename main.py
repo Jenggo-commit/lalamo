@@ -32,6 +32,7 @@ def main(page: ft.Page) -> None:
         "quiz_answered": False,
         "script_index": 0,
         "script_revealed": False,
+        "cram_mode": False,
     }
     if state["decks"]:
         state["active_deck"] = state["decks"][0]
@@ -106,6 +107,7 @@ def main(page: ft.Page) -> None:
         state["quiz_answered"] = False
         state["script_index"] = 0
         state["script_revealed"] = False
+        state["cram_mode"] = False
         refresh_decks_list()
         render_study_area()
 
@@ -141,7 +143,7 @@ def main(page: ft.Page) -> None:
             if not deck.get("progress", {}).get(str(index), {}).get("due")
             or deck.get("progress", {}).get(str(index), {}).get("due", "") <= now
         ]
-        queue = due_indices or list(range(len(cards)))
+        queue = list(range(len(cards))) if state["cram_mode"] else (due_indices or list(range(len(cards))) )
         idx = queue[state["card_index"] % len(queue)]
         card = cards[idx]
         showing_ans = state["show_answer"]
@@ -165,6 +167,11 @@ def main(page: ft.Page) -> None:
         def rate_card(rating: str) -> None:
             update_card_progress(deck["id"], idx, rating)
             next_card(None)
+
+        def toggle_cram(e) -> None:
+            state["cram_mode"] = not state["cram_mode"]
+            state["card_index"] = 0
+            render_study_area(selected_tab=1)
 
         card_box = ft.Container(
             content=ft.Column(
@@ -241,6 +248,7 @@ def main(page: ft.Page) -> None:
                 answer_feedback,
                 ft.Row(
                     [
+                        ft.Button("Cram all" if not state["cram_mode"] else "Due only", icon=ft.Icons.ALL_INCLUSIVE, on_click=toggle_cram),
                         ft.Button("Again", icon=ft.Icons.REPLAY, on_click=lambda e: rate_card("again")),
                         ft.Button("Hard", icon=ft.Icons.TUNE, on_click=lambda e: rate_card("hard")),
                         ft.Button("Good", icon=ft.Icons.CHECK_CIRCLE, on_click=lambda e: rate_card("good")),
