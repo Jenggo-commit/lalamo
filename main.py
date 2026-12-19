@@ -5,20 +5,20 @@ from core.reviewer_gen import generate_reviewer
 from core.storage import delete_deck, init_db, list_decks, save_deck, update_card_progress, update_flashcard
 
 
-BG = "#0B1120"
-SURFACE = "#111827"
-CARD = "#1E293B"
-ACCENT = "#06B6D4"
-TEXT = "#F8FAFC"
-MUTED = "#94A3B8"
+BG = "#F5F5F7"
+SURFACE = "#FFFFFF"
+CARD = "#E8F2FF"
+ACCENT = "#0071E3"
+TEXT = "#1D1D1F"
+MUTED = "#6E6E73"
 
 
 def main(page: ft.Page) -> None:
     init_db()
     page.title = "Lalamo"
-    page.theme_mode = ft.ThemeMode.DARK
+    page.theme_mode = ft.ThemeMode.LIGHT
     page.bgcolor = BG
-    page.padding = 20
+    page.padding = 0
     page.window_width = 1040
     page.window_height = 740
 
@@ -92,7 +92,7 @@ def main(page: ft.Page) -> None:
                     padding=12,
                     border_radius=10,
                     bgcolor=CARD if is_active else SURFACE,
-                    border=ft.Border.all(1, ACCENT if is_active else "#1F2937"),
+                    border=ft.Border.all(1, ACCENT if is_active else "#D2D2D7"),
                     on_click=lambda e, d=deck: select_deck(d),
                 )
             )
@@ -126,7 +126,7 @@ def main(page: ft.Page) -> None:
                 padding=12,
                 border_radius=10,
                 bgcolor=SURFACE,
-                border=ft.Border.all(1, "#1F2937"),
+                border=ft.Border.all(1, "#D2D2D7"),
             )
             for point in deck["summary"]
         ]
@@ -216,7 +216,7 @@ def main(page: ft.Page) -> None:
             padding=24,
             border_radius=14,
             bgcolor=CARD if showing_ans else SURFACE,
-            border=ft.Border.all(1, "#334155"),
+            border=ft.Border.all(1, "#D2D2D7"),
             on_click=flip_card,
             alignment=ft.Alignment(0, 0),
         )
