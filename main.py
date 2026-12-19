@@ -681,15 +681,15 @@ def main(page: ft.Page) -> None:
         content=ft.Row(
         [
             ft.Row([ft.Icon(ft.Icons.AUTO_AWESOME, color=APPLE_BLUE), ft.Text("Lalamo", size=25, weight=ft.FontWeight.BOLD, color=APPLE_TEXT), ft.Text("v1.8", size=11, color=APPLE_SECONDARY)], spacing=8),
-            ft.Container(content=search_field, width=410, expand=True),
-            ft.Container(expand=True),
+            ft.Container(content=search_field, width=390),
+            ft.Container(width=12),
             open_button,
             import_button,
             export_button,
             theme_button,
         ],
         spacing=14,
-        wrap=True,
+        wrap=False,
         vertical_alignment=ft.CrossAxisAlignment.CENTER,
         ),
     )
@@ -706,7 +706,7 @@ def main(page: ft.Page) -> None:
         ),
         width=272,
         padding=12,
-        border_radius=12,
+        border_radius=0,
         bgcolor="#f5f5f7",
         animate=ft.Animation(300, "easeOutCubic"),
     )
@@ -740,7 +740,7 @@ def main(page: ft.Page) -> None:
     root_layout = ft.Column(
         [
             top_bar,
-            ft.Divider(height=1),
+            ft.Divider(height=1, color="#d2d2d7"),
             ft.Container(content=main_content, expand=True),
             mobile_nav,
         ],
