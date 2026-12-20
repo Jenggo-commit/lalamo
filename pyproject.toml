@@ -10,6 +10,13 @@ dependencies = [
     "platformdirs>=4.2.0",
 ]
 
+[project.optional-dependencies]
+quality = [
+    "fsrs>=4.0.0",
+    "unstructured[pdf]>=0.16.0",
+    "docling>=2.0.0",
+]
+
 [tool.flet.app]
 path = "."
 
