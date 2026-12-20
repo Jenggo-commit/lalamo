@@ -146,12 +146,30 @@ def update_card_progress(deck_id: int, card_index: int, rating: str) -> None:
         progress = _read_json(row["progress_json"], {}) if row else {}
         from datetime import datetime, timedelta
         previous = progress.get(str(card_index), {})
+        # Offline FSRS-inspired scheduling: stability grows after successful
+        # recalls and difficulty controls how aggressively intervals expand.
+        # This keeps review quality high without requiring a remote service or
+        # a third-party runtime package.
         old_interval = int(previous.get("interval", 0) or 0)
-        intervals = {"again": 0, "hard": max(1, old_interval), "good": max(1, old_interval * 2 or 1)}
-        interval = intervals.get(rating, 1)
+        stability = float(previous.get("stability", 1.0) or 1.0)
+        difficulty = float(previous.get("difficulty", 5.0) or 5.0)
+        if rating == "again":
+            stability = max(1.0, stability * 0.35)
+            difficulty = min(10.0, difficulty + 0.6)
+            interval = 0
+        elif rating == "hard":
+            stability = max(1.0, stability * 1.25)
+            difficulty = min(10.0, difficulty + 0.15)
+            interval = max(1, round(stability * (1.15 - difficulty / 30)))
+        else:
+            stability = max(1.0, stability * (1.7 - difficulty / 20))
+            difficulty = max(1.0, difficulty - 0.2)
+            interval = max(1, round(stability * (1.45 - difficulty / 25)))
         progress[str(card_index)] = {
             "rating": rating,
             "interval": interval,
+            "stability": round(stability, 3),
+            "difficulty": round(difficulty, 3),
             "due": (datetime.now() + timedelta(days=interval)).isoformat(),
             "updated_at": datetime.now().isoformat(),
         }
