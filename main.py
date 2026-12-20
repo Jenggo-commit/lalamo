@@ -1,4 +1,5 @@
 import flet as ft
+import httpx
 from datetime import datetime
 from core.pdf_parser import extract_pdf_text
 from core.reviewer_gen import generate_reviewer
@@ -12,6 +13,8 @@ ACCENT = "#007AFF"
 TEXT = "#1D1D1F"
 MUTED = "#6E6E73"
 LINE = "#D9DEE7"
+APP_VERSION = "1.13.0"
+RELEASES_API = "https://api.github.com/repos/Jenggo-commit/lalamo/releases/latest"
 
 
 def main(page: ft.Page) -> None:
@@ -22,6 +25,27 @@ def main(page: ft.Page) -> None:
     page.padding = 0
     page.window_width = 1040
     page.window_height = 740
+
+    async def check_for_update() -> None:
+        try:
+            async with httpx.AsyncClient(timeout=4) as client:
+                response = await client.get(RELEASES_API, headers={"Accept": "application/vnd.github+json"})
+            if response.status_code != 200:
+                return
+            release = response.json()
+            latest = str(release.get("tag_name", "")).lstrip("v")
+            current = tuple(int(part) for part in APP_VERSION.split(".") if part.isdigit())
+            available = tuple(int(part) for part in latest.split(".") if part.isdigit())
+            if latest and available > current:
+                page.show_dialog(ft.AlertDialog(
+                    modal=False,
+                    title=ft.Text("A new Lalamo version is available"),
+                    content=ft.Text(f"Lalamo v{latest} is ready. You are using v{APP_VERSION}."),
+                    actions=[ft.TextButton("View release", on_click=lambda e: page.launch_url(release.get("html_url", "https://github.com/Jenggo-commit/lalamo/releases"))), ft.TextButton("Later", on_click=lambda e: page.pop_dialog())],
+                ))
+        except Exception:
+            # Update checks are best-effort and must never block offline use.
+            return
 
     state = {
         "decks": list_decks(),
@@ -590,6 +614,7 @@ def main(page: ft.Page) -> None:
     )
     refresh_decks_list()
     render_study_area()
+    page.run_task(check_for_update)
 
 
 if __name__ == "__main__":
