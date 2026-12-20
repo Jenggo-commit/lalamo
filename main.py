@@ -409,7 +409,8 @@ def main(page: ft.Page) -> None:
                     title=ft.Text("1v1 Hotspot Quiz Battle"),
                     content=ft.Column(
                         [
-                            ft.Text("Have players connect to your hotspot and open:", size=13, color=MUTED),
+                            ft.Text("Host setup", size=14, weight=ft.FontWeight.BOLD, color=TEXT),
+                            ft.Text("1. Turn on your phone hotspot or stay on the same Wi-Fi.\n2. Share the address below with the other players.\n3. Each player opens it, enters a unique username, and taps Join & Start.", size=13, color=MUTED),
                             ft.Container(
                                 content=ft.Text(url, size=16, weight=ft.FontWeight.BOLD, color=ACCENT),
                                 padding=10,
@@ -417,7 +418,8 @@ def main(page: ft.Page) -> None:
                                 bgcolor=CARD,
                             ),
                             ft.Divider(height=8, color=LINE),
-                            ft.Text("Live Leaderboard (score, then fastest time)", size=13, weight=ft.FontWeight.BOLD),
+                            ft.Text("Players answer the same multiple-choice quiz. Scores are ranked by correct answers, then fastest time.", size=12, color=MUTED),
+                            ft.Text("Live Leaderboard", size=13, weight=ft.FontWeight.BOLD),
                             board_col,
                         ],
                         tight=True,
