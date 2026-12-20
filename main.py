@@ -1,5 +1,6 @@
 import flet as ft
 import httpx
+import webbrowser
 from datetime import datetime
 from core.pdf_parser import extract_pdf_text
 from core.reviewer_gen import generate_reviewer
@@ -37,11 +38,16 @@ def main(page: ft.Page) -> None:
             current = tuple(int(part) for part in APP_VERSION.split(".") if part.isdigit())
             available = tuple(int(part) for part in latest.split(".") if part.isdigit())
             if latest and available > current:
+                release_url = release.get("html_url", "https://github.com/Jenggo-commit/lalamo/releases")
+                def open_release(event) -> None:
+                    webbrowser.open(release_url)
+                    page.pop_dialog()
+
                 page.show_dialog(ft.AlertDialog(
                     modal=False,
                     title=ft.Text("A new Lalamo version is available"),
                     content=ft.Text(f"Lalamo v{latest} is ready. You are using v{APP_VERSION}."),
-                    actions=[ft.TextButton("View release", on_click=lambda e: page.launch_url(release.get("html_url", "https://github.com/Jenggo-commit/lalamo/releases"))), ft.TextButton("Later", on_click=lambda e: page.pop_dialog())],
+                    actions=[ft.TextButton("View release", on_click=open_release), ft.TextButton("Later", on_click=lambda e: page.pop_dialog())],
                 ))
         except Exception:
             # Update checks are best-effort and must never block offline use.
