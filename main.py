@@ -549,6 +549,7 @@ def main(page: ft.Page) -> None:
         [
             ft.Icon(ft.Icons.AUTO_AWESOME, color=ACCENT, size=25),
             ft.Text("Lalamo", size=25, weight=ft.FontWeight.BOLD, color=TEXT),
+            ft.Text("Offline PDF study workspace · v1.13.0", size=12, color=MUTED),
             ft.Container(expand=True),
             item_count_field,
             ft.Button("Open PDF", icon=ft.Icons.UPLOAD_FILE, on_click=on_open_pdf),
