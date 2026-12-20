@@ -64,7 +64,13 @@ function renderQ() {
   if (idx >= quiz.length) {
     const elapsed = ((Date.now() - startTime) / 1000).toFixed(2);
     fetch("/submit", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify({ name: player, score, total: quiz.length, time_sec: Number(elapsed) }) });
-    app.innerHTML = `<h2>Finished!</h2><p><b>${player}</b>: ${score}/${quiz.length} in <b>${elapsed}s</b></p><p class="muted">Your result was sent to the host leaderboard.</p><button onclick="location.reload()">Play Again</button>`;
+    const key = "lalamo-battle-scores";
+    const history = JSON.parse(localStorage.getItem(key) || "[]");
+    history.push({ name: player, score, total: quiz.length, time_sec: Number(elapsed), at: new Date().toISOString() });
+    history.sort((a, b) => (b.score / b.total) - (a.score / a.total) || a.time_sec - b.time_sec);
+    localStorage.setItem(key, JSON.stringify(history.slice(0, 20)));
+    const best = history[0];
+    app.innerHTML = `<h2>Finished!</h2><p><b>${player}</b>: ${score}/${quiz.length} in <b>${elapsed}s</b></p><p class="muted">Your result was sent to the host leaderboard. Best on this device: ${best.score}/${best.total} in ${best.time_sec.toFixed(2)}s.</p><button onclick="location.reload()">Play Again</button>`;
     refreshBoard();
     return;
   }
