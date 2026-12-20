@@ -2,7 +2,15 @@ import json
 import sqlite3
 from pathlib import Path
 from typing import Any
-from platformdirs import user_data_dir
+try:
+    from platformdirs import user_data_dir
+except ImportError:
+    import os
+
+    def user_data_dir(appname: str, appauthor: str) -> str:
+        if os.name == "nt":
+            return str(Path(os.environ.get("LOCALAPPDATA", Path.home() / "AppData" / "Local")) / appname)
+        return str(Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local" / "share")) / appname)
 
 
 DATA_DIR = Path(user_data_dir("Lalamo", "Lalamo"))
