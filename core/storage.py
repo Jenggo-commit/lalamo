@@ -187,3 +187,14 @@ def update_flashcard(deck_id: int, card_index: int, question: str, answer: str) 
         cards[card_index] = {"question": question.strip(), "answer": answer.strip()}
         conn.execute("UPDATE decks SET flashcards_json = ? WHERE id = ?", (json.dumps(cards), deck_id))
         conn.commit()
+
+
+def replace_deck_content(deck_id: int, summary: list[str], flashcards: list[dict[str, str]], quiz: list[dict[str, Any]]) -> None:
+    """Replace generated study material while preserving the reviewer itself."""
+    init_db()
+    with get_connection() as conn:
+        conn.execute(
+            "UPDATE decks SET summary_json = ?, flashcards_json = ?, quiz_json = ?, progress_json = '{}' WHERE id = ?",
+            (json.dumps(summary), json.dumps(flashcards), json.dumps(quiz), deck_id),
+        )
+        conn.commit()

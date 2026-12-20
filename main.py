@@ -4,7 +4,7 @@ import webbrowser
 from datetime import datetime
 from core.pdf_parser import extract_pdf_text
 from core.reviewer_gen import generate_reviewer
-from core.storage import delete_deck, init_db, list_decks, save_deck, update_card_progress, update_flashcard
+from core.storage import delete_deck, init_db, list_decks, replace_deck_content, save_deck, update_card_progress, update_flashcard
 
 
 BG = "#F2F4F7"
@@ -487,6 +487,44 @@ def main(page: ft.Page) -> None:
             page.update()
             return
 
+        def adjust_generation(e) -> None:
+            cards_field = ft.TextField(label="Flashcards", value=str(len(deck["flashcards"])), width=130)
+            quiz_field = ft.TextField(label="Quiz questions", value=str(len(deck["quiz"])), width=150)
+            progress = ft.Text("", color=MUTED, size=12)
+
+            async def regenerate(event) -> None:
+                try:
+                    card_count = max(3, min(50, int(cards_field.value or "10")))
+                    quiz_count = max(3, min(50, int(quiz_field.value or "10")))
+                except ValueError:
+                    progress.value = "Use whole numbers between 3 and 50."
+                    page.update()
+                    return
+                progress.value = "Rebuilding grounded study material..."
+                page.update()
+                try:
+                    content = extract_pdf_text(deck["source_file"])
+                    reviewer = generate_reviewer(content.text, use_ollama=use_ollama_switch.value, max_items=max(card_count, quiz_count))
+                    replace_deck_content(deck["id"], reviewer.summary, reviewer.flashcards[:card_count], reviewer.quiz[:quiz_count])
+                    state["decks"] = list_decks()
+                    state["active_deck"] = next(item for item in state["decks"] if item["id"] == deck["id"])
+                    page.pop_dialog()
+                    render_study_area(selected_tab=1)
+                except Exception as exc:
+                    progress.value = f"Could not regenerate: {exc}"
+                    page.update()
+
+            page.show_dialog(ft.AlertDialog(
+                modal=True,
+                title=ft.Text("Adjust this reviewer"),
+                content=ft.Column([
+                    ft.Text("Regenerate cards and quiz questions from the original PDF.", color=MUTED),
+                    ft.Row([cards_field, quiz_field]),
+                    progress,
+                ], tight=True, width=420),
+                actions=[ft.TextButton("Cancel", on_click=lambda event: page.pop_dialog()), ft.Button("Regenerate", icon=ft.Icons.AUTO_AWESOME, on_click=regenerate)],
+            ))
+
         tabs = ft.Tabs(
             length=4,
             selected_index=selected_tab,
@@ -498,7 +536,7 @@ def main(page: ft.Page) -> None:
                         tabs=[
                             ft.Tab(label="Summary", icon=ft.Icons.SUMMARIZE),
                             ft.Tab(label="Flashcards", icon=ft.Icons.STYLE),
-                            ft.Tab(label="Quiz", icon=ft.Icons.QUIZ),
+                            ft.Tab(label="Quiz · MCQ", icon=ft.Icons.QUIZ),
                             ft.Tab(label="Script", icon=ft.Icons.RECORD_VOICE_OVER),
                         ]
                     ),
@@ -525,6 +563,7 @@ def main(page: ft.Page) -> None:
                         ft.Text(f"{deck['page_count']} pages  ·  {len(deck['flashcards'])} flashcards", size=13, color=MUTED),
                     ], spacing=3, expand=True),
                     ft.Container(ft.Text("Ready to review", color=ACCENT, size=12, weight=ft.FontWeight.BOLD), padding=10, bgcolor=CARD, border_radius=14),
+                    ft.Button("Adjust", icon=ft.Icons.TUNE, on_click=adjust_generation),
                 ], vertical_alignment=ft.CrossAxisAlignment.CENTER),
                 tabs,
             ]
