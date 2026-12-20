@@ -2,7 +2,9 @@ import flet as ft
 import httpx
 import webbrowser
 from datetime import datetime
+from pathlib import Path
 from core.pdf_parser import extract_pdf_text
+from core.lan_battle import BattleServer
 from core.reviewer_gen import generate_reviewer
 from core.storage import delete_deck, init_db, list_decks, replace_deck_content, save_deck, update_card_progress, update_flashcard
 
@@ -189,18 +191,23 @@ def main(page: ft.Page) -> None:
             render_study_area(selected_tab=1)
 
         def prev_card(e) -> None:
-            state["card_index"] = (state["card_index"] - 1) % len(cards)
+            state["card_index"] = (state["card_index"] - 1) % len(queue)
             state["show_answer"] = False
             render_study_area(selected_tab=1)
 
         def next_card(e) -> None:
-            state["card_index"] = (state["card_index"] + 1) % len(cards)
+            state["card_index"] = (state["card_index"] + 1) % len(queue)
             state["show_answer"] = False
             render_study_area(selected_tab=1)
 
         def rate_card(rating: str) -> None:
             update_card_progress(deck["id"], idx, rating)
-            next_card(None)
+            state["decks"] = list_decks()
+            state["active_deck"] = next((item for item in state["decks"] if item["id"] == deck["id"]), deck)
+            state["card_index"] = (state["card_index"] + 1) % max(1, len(queue))
+            state["show_answer"] = False
+            refresh_decks_list()
+            render_study_area(selected_tab=1)
 
         def toggle_cram(e) -> None:
             state["cram_mode"] = not state["cram_mode"]
@@ -245,8 +252,9 @@ def main(page: ft.Page) -> None:
                 alignment=ft.MainAxisAlignment.CENTER,
                 horizontal_alignment=ft.CrossAxisAlignment.CENTER,
                 spacing=14,
+                scroll=ft.ScrollMode.AUTO,
             ),
-            height=320,
+            height=220,
             padding=24,
             border_radius=14,
             bgcolor=CARD if showing_ans else SURFACE,
@@ -296,6 +304,7 @@ def main(page: ft.Page) -> None:
                         ft.Button("Check Answer", icon=ft.Icons.CHECK, on_click=lambda e: check_typed_answer()),
                     ],
                     alignment=ft.MainAxisAlignment.CENTER,
+                    wrap=True,
                 ),
                 answer_feedback,
                 ft.Row(
@@ -308,11 +317,13 @@ def main(page: ft.Page) -> None:
                     ],
                     alignment=ft.MainAxisAlignment.CENTER,
                     spacing=10,
+                    wrap=True,
                 ),
                 controls,
             ],
             spacing=12,
             horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+            scroll=ft.ScrollMode.AUTO,
             expand=True,
         )
 
@@ -366,12 +377,72 @@ def main(page: ft.Page) -> None:
             for opt in q["options"]
         ]
 
+        def open_battle_dialog(e) -> None:
+            server = BattleServer(quiz)
+            url = server.start()
+            board_col = ft.Column([ft.Text("Waiting for players...", color=MUTED, size=13)], spacing=6)
+
+            def refresh_board(ev=None) -> None:
+                rows = server.sorted_leaderboard()
+                board_col.controls.clear()
+                if not rows:
+                    board_col.controls.append(ft.Text("Waiting for players...", color=MUTED, size=13))
+                for rank, r in enumerate(rows, start=1):
+                    board_col.controls.append(
+                        ft.Row(
+                            [
+                                ft.Text(f"#{rank} {r['name']}", weight=ft.FontWeight.BOLD, color=TEXT),
+                                ft.Text(f"{r['score']}/{r['total']} · {r['time_sec']:.2f}s", color=ACCENT),
+                            ],
+                            alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                        )
+                    )
+                page.update()
+
+            def close_battle(ev=None) -> None:
+                server.stop()
+                page.pop_dialog()
+
+            page.show_dialog(
+                ft.AlertDialog(
+                    modal=True,
+                    title=ft.Text("1v1 Hotspot Quiz Battle"),
+                    content=ft.Column(
+                        [
+                            ft.Text("Have players connect to your hotspot and open:", size=13, color=MUTED),
+                            ft.Container(
+                                content=ft.SelectableText(url, size=16, weight=ft.FontWeight.BOLD, color=ACCENT),
+                                padding=10,
+                                border_radius=8,
+                                bgcolor=CARD,
+                            ),
+                            ft.Divider(height=8, color=LINE),
+                            ft.Text("Live Leaderboard (score, then fastest time)", size=13, weight=ft.FontWeight.BOLD),
+                            board_col,
+                        ],
+                        tight=True,
+                        width=420,
+                        spacing=10,
+                    ),
+                    actions=[
+                        ft.TextButton("Refresh", on_click=refresh_board),
+                        ft.Button("Stop Battle", icon=ft.Icons.STOP, on_click=close_battle),
+                    ],
+                )
+            )
+
         return ft.Column(
             [
-                ft.Text(
-                    f"Question {state['quiz_index'] + 1} / {len(quiz)}  •  Score: {state['quiz_score']}",
-                    size=13,
-                    color=MUTED,
+                ft.Row(
+                    [
+                        ft.Text(
+                            f"Question {state['quiz_index'] + 1} / {len(quiz)}  •  Score: {state['quiz_score']}",
+                            size=13,
+                            color=MUTED,
+                        ),
+                        ft.Button("1v1 Hotspot Battle", icon=ft.Icons.WIFI_TETHERING, on_click=open_battle_dialog),
+                    ],
+                    alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
                 ),
                 ft.Container(
                     content=ft.Text(q["question"], size=16, color=TEXT),
@@ -463,26 +534,13 @@ def main(page: ft.Page) -> None:
         deck = state["active_deck"]
         if not deck:
             study_area.controls.append(
-                ft.Container(
-                    content=ft.Column(
-                        [
-                            ft.Container(ft.Icon(ft.Icons.AUTO_AWESOME, size=30, color=ACCENT), padding=14, bgcolor=CARD, border_radius=18),
-                            ft.Text("Your study space, ready.", size=27, weight=ft.FontWeight.BOLD, color=TEXT),
-                            ft.Text(
-                                "Turn any PDF into a focused learning session in seconds.", color=MUTED, size=15,
-                            ),
-                            ft.Row([
-                                ft.Button("Import your first PDF", icon=ft.Icons.ADD, on_click=on_open_pdf),
-                                ft.Text("Works offline", color=MUTED, size=12),
-                            ], alignment=ft.MainAxisAlignment.CENTER, spacing=16),
-                        ],
-                        horizontal_alignment=ft.CrossAxisAlignment.CENTER,
-                        spacing=10,
-                    ),
-                    alignment=ft.Alignment(0, 0),
-                    expand=True, padding=40, bgcolor=SURFACE, border_radius=24,
-                    border=ft.Border.all(1, LINE),
-                )
+                ft.Column([
+                    ft.Row([ft.Column([ft.Text("Good to see you.", size=13, color=ACCENT, weight=ft.FontWeight.BOLD), ft.Text("What will you learn today?", size=30, weight=ft.FontWeight.BOLD, color=TEXT), ft.Text("Build a focused study session from any PDF.", size=15, color=MUTED)], spacing=4, expand=True), ft.Container(ft.Row([ft.Icon(ft.Icons.WIFI_OFF, size=16, color=ACCENT), ft.Text("Offline ready", size=12, color=ACCENT)], spacing=6), padding=10, bgcolor=CARD, border_radius=14)]),
+                    ft.Row([ft.Container(ft.Column([ft.Text(str(len(state["decks"])), size=25, weight=ft.FontWeight.BOLD, color=TEXT), ft.Text("Reviewers", size=12, color=MUTED)], spacing=2), bgcolor=SURFACE, padding=18, border_radius=18, border=ft.Border.all(1, LINE), expand=True), ft.Container(ft.Column([ft.Text("0", size=25, weight=ft.FontWeight.BOLD, color=TEXT), ft.Text("Cards due", size=12, color=MUTED)], spacing=2), bgcolor=SURFACE, padding=18, border_radius=18, border=ft.Border.all(1, LINE), expand=True), ft.Container(ft.Column([ft.Text("0%", size=25, weight=ft.FontWeight.BOLD, color=ACCENT), ft.Text("Weekly progress", size=12, color=MUTED)], spacing=2), bgcolor=SURFACE, padding=18, border_radius=18, border=ft.Border.all(1, LINE), expand=True)], spacing=12),
+                    ft.Container(content=ft.Column([ft.Container(ft.Icon(ft.Icons.UPLOAD_FILE, size=32, color=ACCENT), padding=14, bgcolor=CARD, border_radius=18), ft.Text("Drop a PDF here or browse", size=21, weight=ft.FontWeight.BOLD, color=TEXT), ft.Text("Lecture notes, textbooks, and reviewer PDFs up to 50 MB", size=13, color=MUTED), ft.Button("Import PDF", icon=ft.Icons.ADD, on_click=on_open_pdf)], horizontal_alignment=ft.CrossAxisAlignment.CENTER, spacing=9), alignment=ft.Alignment(0, 0), padding=30, bgcolor="#F7FAFF", border_radius=22, border=ft.Border.all(1, ACCENT)),
+                    ft.Text("Study tools", size=20, weight=ft.FontWeight.BOLD, color=TEXT),
+                    ft.Row([ft.Container(ft.Column([ft.Icon(ft.Icons.SUMMARIZE, color=ACCENT), ft.Text("Summary", weight=ft.FontWeight.BOLD), ft.Text("Key ideas and sections", size=12, color=MUTED)], spacing=8), padding=18, bgcolor=SURFACE, border_radius=18, border=ft.Border.all(1, LINE), expand=True), ft.Container(ft.Column([ft.Icon(ft.Icons.STYLE, color=ACCENT), ft.Text("Flashcards", weight=ft.FontWeight.BOLD), ft.Text("Recall what matters", size=12, color=MUTED)], spacing=8), padding=18, bgcolor=SURFACE, border_radius=18, border=ft.Border.all(1, LINE), expand=True), ft.Container(ft.Column([ft.Icon(ft.Icons.QUIZ, color=ACCENT), ft.Text("Quiz · MCQ", weight=ft.FontWeight.BOLD), ft.Text("Test your understanding", size=12, color=MUTED)], spacing=8), padding=18, bgcolor=SURFACE, border_radius=18, border=ft.Border.all(1, LINE), expand=True)], spacing=12),
+                ], spacing=16, scroll=ft.ScrollMode.AUTO, expand=True)
             )
             page.update()
             return
@@ -614,46 +672,94 @@ def main(page: ft.Page) -> None:
             progress_ring.visible = False
             page.update()
 
+    def go_home(e) -> None:
+        state["active_deck"] = None
+        refresh_decks_list()
+        render_study_area()
+
+    sidebar_btn = ft.IconButton(
+        icon=ft.Icons.MENU_OPEN,
+        tooltip="Hide sidebar",
+        icon_color=MUTED,
+    )
+
+    def toggle_sidebar(e) -> None:
+        sidebar.visible = not sidebar.visible
+        sidebar_btn.icon = ft.Icons.MENU_OPEN if sidebar.visible else ft.Icons.MENU
+        sidebar_btn.tooltip = "Hide sidebar" if sidebar.visible else "Show sidebar"
+        page.update()
+
+    sidebar_btn.on_click = toggle_sidebar
+
     top_bar = ft.Row(
         [
-            ft.Icon(ft.Icons.AUTO_AWESOME, color=ACCENT, size=25),
-            ft.Text("Lalamo", size=25, weight=ft.FontWeight.BOLD, color=TEXT),
+            sidebar_btn,
+            ft.Container(
+                content=ft.Image(
+                    src=(Path(__file__).resolve().parent / "assets" / "logo.png").read_bytes(),
+                    width=72,
+                    height=52,
+                    border_radius=8,
+                ),
+                on_click=go_home,
+                tooltip="Home",
+            ),
             ft.Text("Offline PDF study workspace · v1.13.0", size=12, color=MUTED),
             ft.Container(expand=True),
             item_count_field,
             ft.Button("Open PDF", icon=ft.Icons.UPLOAD_FILE, on_click=on_open_pdf),
         ],
-        spacing=8,
+        spacing=10,
         vertical_alignment=ft.CrossAxisAlignment.CENTER,
     )
 
     sidebar = ft.Container(
         content=ft.Column(
             [
-                ft.Text("Saved Reviewers", size=15, weight=ft.FontWeight.BOLD, color=TEXT),
+                ft.Row(
+                    [
+                        ft.Text("Saved Reviewers", size=15, weight=ft.FontWeight.BOLD, color=TEXT),
+                        ft.IconButton(
+                            icon=ft.Icons.KEYBOARD_DOUBLE_ARROW_LEFT,
+                            icon_size=18,
+                            icon_color=MUTED,
+                            tooltip="Hide sidebar",
+                            on_click=toggle_sidebar,
+                        ),
+                    ],
+                    alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                ),
                 decks_column,
             ],
             spacing=10,
             expand=True,
         ),
         width=270,
-        padding=18,
-        border_radius=18,
+        padding=16,
+        border_radius=16,
         bgcolor="#F8F9FB",
         border=ft.Border.all(1, LINE),
     )
 
-    main_content = ft.Row(
-        [
-            sidebar,
-            ft.Container(content=study_area, expand=True, padding=10),
-        ],
-        spacing=18,
+    main_content = ft.Container(
+        content=ft.Row(
+            [
+                sidebar,
+                ft.Container(content=study_area, expand=True, padding=10),
+            ],
+            spacing=16,
+            expand=True,
+        ),
+        padding=ft.Padding.symmetric(horizontal=16, vertical=10),
         expand=True,
     )
 
     page.add(
-        ft.Container(content=top_bar, padding=18, bgcolor=SURFACE),
+        ft.Container(
+            content=top_bar,
+            padding=ft.Padding.symmetric(horizontal=20, vertical=10),
+            bgcolor=SURFACE,
+        ),
         ft.Divider(height=1, color=LINE),
         main_content,
     )
@@ -663,4 +769,4 @@ def main(page: ft.Page) -> None:
 
 
 if __name__ == "__main__":
-    ft.run(main)
+    ft.run(main, assets_dir="assets")
