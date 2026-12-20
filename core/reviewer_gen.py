@@ -42,6 +42,8 @@ def _is_boilerplate(sent: str) -> bool:
         return True
     if re.search(r"\b(table of contents|all rights reserved|www\.|http)\b", lower):
         return True
+    if re.search(r"^(part\s+[a-z]|[a-f]\d?\.?\s|term\s+definition|question\s+answer|core definitions)\b", lower):
+        return True
     return False
 
 
@@ -128,14 +130,16 @@ def _generate_offline_nlp(text: str, max_items: int = 10) -> ReviewerData:
         scored.append((score, idx, sent))
 
     scored.sort(key=lambda x: x[0], reverse=True)
-    # Select from evenly spaced document sections so long PDFs do not collapse
-    # into a summary of only the most repetitive early concepts.
-    summary_limit = min(24, max(8, len(sentences) // 10))
-    chunk_size = max(1, len(sentences) // max(1, summary_limit))
+    # Cover the entire document. The old hard cap of 24 made a 100-page PDF
+    # look summarized even though most pages were never represented. Use one
+    # to two meaningful points per document slice and scale up to 80 points.
+    summary_limit = min(80, max(10, (len(sentences) + 4) // 5))
+    chunk_size = max(1, (len(sentences) + summary_limit - 1) // summary_limit)
     selected: list[tuple[float, int, str]] = []
     for start in range(0, len(sentences), chunk_size):
         chunk = [item for item in scored if start <= item[1] < start + chunk_size]
         if chunk:
+            # Keep the strongest point from every slice, preserving chronology.
             selected.append(max(chunk, key=lambda item: item[0]))
     selected.sort(key=lambda item: item[1])
     top_summary_indices = [idx for _, idx, _ in selected[:summary_limit]]
