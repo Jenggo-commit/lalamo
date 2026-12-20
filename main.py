@@ -411,7 +411,7 @@ def main(page: ft.Page) -> None:
                         [
                             ft.Text("Have players connect to your hotspot and open:", size=13, color=MUTED),
                             ft.Container(
-                                content=ft.SelectableText(url, size=16, weight=ft.FontWeight.BOLD, color=ACCENT),
+                                content=ft.Text(url, size=16, weight=ft.FontWeight.BOLD, color=ACCENT),
                                 padding=10,
                                 border_radius=8,
                                 bgcolor=CARD,
