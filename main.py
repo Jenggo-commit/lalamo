@@ -224,7 +224,7 @@ def main(page: ft.Page) -> None:
         answer_input = ft.TextField(
             label="Type your answer...",
             width=420,
-            border_color="#334155",
+            border_color="#D2D2D7",
             focused_border_color=ACCENT,
             on_submit=lambda e: check_typed_answer(),
         )
@@ -344,7 +344,7 @@ def main(page: ft.Page) -> None:
                     padding=16,
                     border_radius=10,
                     bgcolor=SURFACE,
-                    border=ft.Border.all(1, "#1F2937"),
+                    border=ft.Border.all(1, "#D2D2D7"),
                 ),
                 *option_buttons,
                 feedback,
@@ -409,7 +409,7 @@ def main(page: ft.Page) -> None:
             padding=24,
             border_radius=14,
             bgcolor=CARD if revealed else SURFACE,
-                    border=ft.Border.all(1, "#334155"),
+                    border=ft.Border.all(1, "#D2D2D7"),
             alignment=ft.Alignment(0, 0),
         )
 
@@ -551,7 +551,7 @@ def main(page: ft.Page) -> None:
         padding=14,
         border_radius=12,
         bgcolor=SURFACE,
-        border=ft.Border.all(1, "#1F2937"),
+        border=ft.Border.all(1, "#D2D2D7"),
     )
 
     main_content = ft.Row(
@@ -563,7 +563,7 @@ def main(page: ft.Page) -> None:
         expand=True,
     )
 
-    page.add(top_bar, ft.Divider(height=1, color="#1F2937"), main_content)
+    page.add(top_bar, ft.Divider(height=1, color="#D2D2D7"), main_content)
     refresh_decks_list()
     render_study_area()
 
