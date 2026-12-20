@@ -77,6 +77,35 @@ def _word_frequencies(text: str) -> Counter[str]:
     return Counter(w for w in words if w not in STOPWORDS)
 
 
+def _extract_definition_pairs(text: str) -> list[tuple[str, str]]:
+    """Extract clean Term/Definition rows from reviewer PDFs before NLP fallback."""
+    lines = [re.sub(r"\s+", " ", line).strip(" •\t") for line in text.splitlines()]
+    lines = [line for line in lines if line]
+    pairs: list[tuple[str, str]] = []
+    ignored = {"term", "definition", "meaning", "question", "model answer", "answer"}
+    for index in range(len(lines) - 1):
+        term = lines[index].strip(" :")
+        definition = lines[index + 1].strip()
+        if term.lower() in ignored or definition.lower() in ignored:
+            continue
+        if not 2 <= len(term) <= 58 or len(definition) < 30:
+            continue
+        if not term[0].isupper() or len(term.split()) > 6 or re.search(r"[.!?;{}()=]", term):
+            continue
+        if definition.endswith("?") or re.search(r"\b(do|does|did|how|why|which|what)\b", term, re.I):
+            continue
+        if len(definition) < 70 and not definition.endswith((".", ":", ";")):
+            continue
+        if term.lower().startswith(("part ", "exam alert", "how to ", "why ", "a ", "an ", "the ")):
+            continue
+        if not re.match(r"(?:a|an|the|writing|someone|where|used|is|are|has|contains|describes|provides)\b", definition, re.I):
+            continue
+        if any(term.lower() == existing[0].lower() for existing in pairs):
+            continue
+        pairs.append((term, definition[:420]))
+    return pairs
+
+
 def _generate_offline_nlp(text: str, max_items: int = 10) -> ReviewerData:
     sentences = _dedupe_sentences(_split_sentences(text))
     if not sentences:
@@ -86,6 +115,8 @@ def _generate_offline_nlp(text: str, max_items: int = 10) -> ReviewerData:
             quiz=[],
             engine="Offline NLP",
         )
+
+    structured_pairs = _extract_definition_pairs(text)
 
     freq = _word_frequencies(text)
     scored: list[tuple[float, int, str]] = []
@@ -113,9 +144,15 @@ def _generate_offline_nlp(text: str, max_items: int = 10) -> ReviewerData:
     candidate_pool = list(scored)
     rng.shuffle(candidate_pool)
 
-    # Flashcards: prefer definition-style sentences ("X is ...", "X refers to ...", "X: ...")
+    # Flashcards: prioritize actual Term/Definition rows from reviewer PDFs.
     flashcards: list[dict[str, str]] = []
     used_sentences: set[str] = set()
+    for term, definition in structured_pairs:
+        if len(flashcards) >= max_items:
+            break
+        if term.lower() in BAD_TERMS:
+            continue
+        flashcards.append({"question": f"What is {term}?", "answer": definition})
     def_pattern = re.compile(
         r"^([A-Z][A-Za-z0-9\-]{1,25}(?:\s+[A-Za-z0-9\-]{1,20}){0,3})\s+"
         r"(?:is defined as|refers to|means|is a|is an|is the|are|:)\s+(.+)$"
@@ -193,9 +230,6 @@ def _generate_offline_nlp(text: str, max_items: int = 10) -> ReviewerData:
             })
             if len(quiz) >= max_items:
                 break
-    if quiz:
-        return ReviewerData(summary=summary, flashcards=flashcards, quiz=quiz, engine="Offline NLP")
-
     quiz_pool = list(candidate_pool)
     rng.shuffle(quiz_pool)
     for _, _, sent in quiz_pool:
