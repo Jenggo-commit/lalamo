@@ -41,6 +41,7 @@ def main(page: ft.Page) -> None:
         state["active_deck"] = None
 
     use_ollama_switch = ft.Switch(label="Local Ollama", value=False)
+    item_count_field = ft.TextField(label="Cards / quiz", value="10", width=112, dense=True)
     status_text = ft.Text("Open a PDF to generate an offline reviewer.", color=MUTED, size=13)
     progress_ring = ft.ProgressRing(visible=False, width=18, height=18, color=ACCENT)
 
@@ -520,7 +521,12 @@ def main(page: ft.Page) -> None:
 
         try:
             pdf_content = extract_pdf_text(file_path)
-            reviewer = generate_reviewer(pdf_content.text, use_ollama=use_ollama_switch.value)
+            try:
+                requested_items = max(3, min(50, int((item_count_field.value or "10").strip())))
+            except ValueError:
+                requested_items = 10
+                item_count_field.value = "10"
+            reviewer = generate_reviewer(pdf_content.text, use_ollama=use_ollama_switch.value, max_items=requested_items)
             deck_id = save_deck(
                 title=pdf_content.title,
                 source_file=file_path,
@@ -540,7 +546,13 @@ def main(page: ft.Page) -> None:
             page.update()
 
     top_bar = ft.Row(
-        [ft.Icon(ft.Icons.AUTO_AWESOME, color=ACCENT, size=25), ft.Text("Lalamo", size=25, weight=ft.FontWeight.BOLD, color=TEXT)],
+        [
+            ft.Icon(ft.Icons.AUTO_AWESOME, color=ACCENT, size=25),
+            ft.Text("Lalamo", size=25, weight=ft.FontWeight.BOLD, color=TEXT),
+            ft.Container(expand=True),
+            item_count_field,
+            ft.Button("Open PDF", icon=ft.Icons.UPLOAD_FILE, on_click=on_open_pdf),
+        ],
         spacing=8,
         vertical_alignment=ft.CrossAxisAlignment.CENTER,
     )

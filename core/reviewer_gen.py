@@ -16,6 +16,7 @@ STOPWORDS = {
     "many", "much", "often", "why", "how", "when", "where", "what", "which",
     "section", "chapter", "figure", "table", "example", "following",
 }
+BAD_TERMS = {"that", "this", "these", "those", "either", "what", "which", "there", "they", "someone", "something", "how many", "how much"}
 
 
 @dataclass
@@ -34,6 +35,12 @@ def _is_boilerplate(sent: str) -> bool:
     if re.search(r"\bsy\s*\d{4}", lower):
         return True
     if sent.count("•") >= 2 or sent.count("|") >= 2:
+        return True
+    # PDFs exported from reviewer/assignment templates often merge table labels
+    # into the first paragraph. Those labels are structure, not study content.
+    if re.search(r"\b(question|model answer|answer key|notebook assignments)\b", lower) and len(sent.split()) < 45:
+        return True
+    if re.search(r"\b(table of contents|all rights reserved|www\.|http)\b", lower):
         return True
     return False
 
@@ -111,16 +118,24 @@ def _generate_offline_nlp(text: str, max_items: int = 10) -> ReviewerData:
     used_sentences: set[str] = set()
     def_pattern = re.compile(
         r"^([A-Z][A-Za-z0-9\-]{1,25}(?:\s+[A-Za-z0-9\-]{1,20}){0,3})\s+"
-        r"(?:is defined as|refers to|means|is a|is an|is the|are)\s+(.+)$"
+        r"(?:is defined as|refers to|means|is a|is an|is the|are|:)\s+(.+)$"
+    )
+    reviewer_pattern = re.compile(
+        r"^([A-Z][A-Za-z0-9&/\-]*(?:\s+[A-Za-z][A-Za-z0-9&/\-]*){0,4})\s+"
+        r"((?:A|An|The)\s+.{20,})$"
     )
 
     for _, _, sent in candidate_pool:
         if len(flashcards) >= max_items:
             break
         match = def_pattern.match(sent)
+        if not match:
+            match = reviewer_pattern.match(sent)
         if match:
             term = match.group(1).strip()
             definition = match.group(2).strip()
+            if term.lower() in BAD_TERMS or any(word.lower() in BAD_TERMS for word in term.split()):
+                continue
             # Clean heading+article collisions like "Flowchart A flowchart" -> "Flowchart"
             words = term.split()
             if len(words) >= 2 and (
@@ -153,6 +168,34 @@ def _generate_offline_nlp(text: str, max_items: int = 10) -> ReviewerData:
 
     # Multiple-choice quiz
     quiz: list[dict[str, Any]] = []
+    # For structured reviewers, definitions are much better quiz anchors than
+    # arbitrary frequent words. Turn the extracted cards into concept questions.
+    definition_cards = [
+        card for card in flashcards
+        if card["question"].lower().startswith("what is ")
+    ]
+    if len(definition_cards) >= 4:
+        for card in definition_cards:
+            answer = card["question"][8:].rstrip("?")
+            distractors = [
+                other["question"][8:].rstrip("?")
+                for other in definition_cards
+                if other is not card
+            ]
+            if len(distractors) < 3:
+                continue
+            options = [answer] + rng.sample(distractors, 3)
+            rng.shuffle(options)
+            quiz.append({
+                "question": f"Which concept matches this definition?\n{card['answer']}",
+                "options": options,
+                "answer": answer,
+            })
+            if len(quiz) >= max_items:
+                break
+    if quiz:
+        return ReviewerData(summary=summary, flashcards=flashcards, quiz=quiz, engine="Offline NLP")
+
     quiz_pool = list(candidate_pool)
     rng.shuffle(quiz_pool)
     for _, _, sent in quiz_pool:
@@ -194,7 +237,7 @@ def _generate_offline_nlp(text: str, max_items: int = 10) -> ReviewerData:
     )
 
 
-def _try_ollama(text: str, model: str = "llama3.2") -> ReviewerData | None:
+def _try_ollama(text: str, model: str = "llama3.2", max_items: int = 10) -> ReviewerData | None:
     """Optionally use a local Ollama instance if running; return None otherwise."""
     if len(text) <= 12000:
         snippet = text
@@ -258,10 +301,11 @@ def _try_ollama(text: str, model: str = "llama3.2") -> ReviewerData | None:
         return None
 
 
-def generate_reviewer(text: str, use_ollama: bool = False) -> ReviewerData:
+def generate_reviewer(text: str, use_ollama: bool = False, max_items: int = 10) -> ReviewerData:
     """Generate a reviewer offline using Ollama (if enabled & running) or built-in NLP."""
+    max_items = max(3, min(50, int(max_items)))
     if use_ollama:
-        ollama_result = _try_ollama(text)
+        ollama_result = _try_ollama(text, max_items=max_items)
         if ollama_result is not None:
             return ollama_result
-    return _generate_offline_nlp(text)
+    return _generate_offline_nlp(text, max_items=max_items)
