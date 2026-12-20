@@ -5,12 +5,13 @@ from core.reviewer_gen import generate_reviewer
 from core.storage import delete_deck, init_db, list_decks, save_deck, update_card_progress, update_flashcard
 
 
-BG = "#F5F5F7"
+BG = "#F2F4F7"
 SURFACE = "#FFFFFF"
-CARD = "#E8F2FF"
-ACCENT = "#0071E3"
+CARD = "#EAF4FF"
+ACCENT = "#007AFF"
 TEXT = "#1D1D1F"
 MUTED = "#6E6E73"
+LINE = "#D9DEE7"
 
 
 def main(page: ft.Page) -> None:
@@ -35,7 +36,9 @@ def main(page: ft.Page) -> None:
         "cram_mode": False,
     }
     if state["decks"]:
-        state["active_deck"] = state["decks"][0]
+        # Start on the dashboard so a malformed/legacy stored deck cannot blank the shell.
+        # Users can select any saved reviewer from the sidebar.
+        state["active_deck"] = None
 
     use_ollama_switch = ft.Switch(label="Local Ollama", value=False)
     status_text = ft.Text("Open a PDF to generate an offline reviewer.", color=MUTED, size=13)
@@ -89,10 +92,10 @@ def main(page: ft.Page) -> None:
                         ],
                         alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
                     ),
-                    padding=12,
-                    border_radius=10,
+                    padding=14,
+                    border_radius=14,
                     bgcolor=CARD if is_active else SURFACE,
-                    border=ft.Border.all(1, ACCENT if is_active else "#D2D2D7"),
+                    border=ft.Border.all(1, ACCENT if is_active else LINE),
                     on_click=lambda e, d=deck: select_deck(d),
                 )
             )
@@ -432,18 +435,22 @@ def main(page: ft.Page) -> None:
                 ft.Container(
                     content=ft.Column(
                         [
-                            ft.Icon(ft.Icons.PICTURE_AS_PDF, size=56, color=ACCENT),
-                            ft.Text("No PDF Selected", size=20, weight=ft.FontWeight.BOLD, color=TEXT),
+                            ft.Container(ft.Icon(ft.Icons.AUTO_AWESOME, size=30, color=ACCENT), padding=14, bgcolor=CARD, border_radius=18),
+                            ft.Text("Your study space, ready.", size=27, weight=ft.FontWeight.BOLD, color=TEXT),
                             ft.Text(
-                                "Click 'Open PDF' above to generate an offline summary, flashcards, quiz, and script.",
-                                color=MUTED,
+                                "Turn any PDF into a focused learning session in seconds.", color=MUTED, size=15,
                             ),
+                            ft.Row([
+                                ft.Button("Import your first PDF", icon=ft.Icons.ADD, on_click=on_open_pdf),
+                                ft.Text("Works offline", color=MUTED, size=12),
+                            ], alignment=ft.MainAxisAlignment.CENTER, spacing=16),
                         ],
                         horizontal_alignment=ft.CrossAxisAlignment.CENTER,
                         spacing=10,
                     ),
                     alignment=ft.Alignment(0, 0),
-                    expand=True,
+                    expand=True, padding=40, bgcolor=SURFACE, border_radius=24,
+                    border=ft.Border.all(1, LINE),
                 )
             )
             page.update()
@@ -480,7 +487,14 @@ def main(page: ft.Page) -> None:
 
         study_area.controls.extend(
             [
-                ft.Text(deck["title"], size=22, weight=ft.FontWeight.BOLD, color=TEXT),
+                ft.Row([
+                    ft.Column([
+                        ft.Text("STUDY REVIEWER", size=11, weight=ft.FontWeight.BOLD, color=ACCENT),
+                        ft.Text(deck["title"], size=26, weight=ft.FontWeight.BOLD, color=TEXT),
+                        ft.Text(f"{deck['page_count']} pages  ·  {len(deck['flashcards'])} flashcards", size=13, color=MUTED),
+                    ], spacing=3, expand=True),
+                    ft.Container(ft.Text("Ready to review", color=ACCENT, size=12, weight=ft.FontWeight.BOLD), padding=10, bgcolor=CARD, border_radius=14),
+                ], vertical_alignment=ft.CrossAxisAlignment.CENTER),
                 tabs,
             ]
         )
@@ -526,16 +540,9 @@ def main(page: ft.Page) -> None:
             page.update()
 
     top_bar = ft.Row(
-        [
-            ft.Text("Lalamo", size=22, weight=ft.FontWeight.BOLD, color=ACCENT),
-            ft.Button("Open PDF", icon=ft.Icons.UPLOAD_FILE, on_click=on_open_pdf),
-            use_ollama_switch,
-            progress_ring,
-            status_text,
-        ],
-        spacing=16,
+        [ft.Icon(ft.Icons.AUTO_AWESOME, color=ACCENT, size=25), ft.Text("Lalamo", size=25, weight=ft.FontWeight.BOLD, color=TEXT)],
+        spacing=8,
         vertical_alignment=ft.CrossAxisAlignment.CENTER,
-        wrap=True,
     )
 
     sidebar = ft.Container(
@@ -547,11 +554,11 @@ def main(page: ft.Page) -> None:
             spacing=10,
             expand=True,
         ),
-        width=260,
-        padding=14,
-        border_radius=12,
-        bgcolor=SURFACE,
-        border=ft.Border.all(1, "#D2D2D7"),
+        width=270,
+        padding=18,
+        border_radius=18,
+        bgcolor="#F8F9FB",
+        border=ft.Border.all(1, LINE),
     )
 
     main_content = ft.Row(
@@ -559,11 +566,15 @@ def main(page: ft.Page) -> None:
             sidebar,
             ft.Container(content=study_area, expand=True, padding=10),
         ],
-        spacing=14,
+        spacing=18,
         expand=True,
     )
 
-    page.add(top_bar, ft.Divider(height=1, color="#D2D2D7"), main_content)
+    page.add(
+        ft.Container(content=top_bar, padding=18, bgcolor=SURFACE),
+        ft.Divider(height=1, color=LINE),
+        main_content,
+    )
     refresh_decks_list()
     render_study_area()
 
