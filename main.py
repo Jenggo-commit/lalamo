@@ -9,13 +9,13 @@ from core.reviewer_gen import generate_reviewer
 from core.storage import delete_deck, init_db, list_decks, replace_deck_content, save_deck, update_card_progress, update_flashcard
 
 
-BG = "#F2F4F7"
-SURFACE = "#FFFFFF"
-CARD = "#EAF4FF"
-ACCENT = "#007AFF"
-TEXT = "#1D1D1F"
-MUTED = "#6E6E73"
-LINE = "#D9DEE7"
+BG = "#F7F1EA"
+SURFACE = "#FFFDFC"
+CARD = "#FFF0E5"
+ACCENT = "#E8754A"
+TEXT = "#2B2522"
+MUTED = "#81736C"
+LINE = "#E8D9CE"
 APP_VERSION = "1.13.0"
 RELEASES_API = "https://api.github.com/repos/Jenggo-commit/lalamo/releases/latest"
 
@@ -540,7 +540,7 @@ def main(page: ft.Page) -> None:
                 ft.Column([
                     ft.Row([ft.Column([ft.Text("Good to see you.", size=13, color=ACCENT, weight=ft.FontWeight.BOLD), ft.Text("What will you learn today?", size=30, weight=ft.FontWeight.BOLD, color=TEXT), ft.Text("Build a focused study session from any PDF.", size=15, color=MUTED)], spacing=4, expand=True), ft.Container(ft.Row([ft.Icon(ft.Icons.WIFI_OFF, size=16, color=ACCENT), ft.Text("Offline ready", size=12, color=ACCENT)], spacing=6), padding=10, bgcolor=CARD, border_radius=14)]),
                     ft.Row([ft.Container(ft.Column([ft.Text(str(len(state["decks"])), size=25, weight=ft.FontWeight.BOLD, color=TEXT), ft.Text("Reviewers", size=12, color=MUTED)], spacing=2), bgcolor=SURFACE, padding=18, border_radius=18, border=ft.Border.all(1, LINE), expand=True), ft.Container(ft.Column([ft.Text("0", size=25, weight=ft.FontWeight.BOLD, color=TEXT), ft.Text("Cards due", size=12, color=MUTED)], spacing=2), bgcolor=SURFACE, padding=18, border_radius=18, border=ft.Border.all(1, LINE), expand=True), ft.Container(ft.Column([ft.Text("0%", size=25, weight=ft.FontWeight.BOLD, color=ACCENT), ft.Text("Weekly progress", size=12, color=MUTED)], spacing=2), bgcolor=SURFACE, padding=18, border_radius=18, border=ft.Border.all(1, LINE), expand=True)], spacing=12),
-                    ft.Container(content=ft.Column([ft.Container(ft.Icon(ft.Icons.UPLOAD_FILE, size=32, color=ACCENT), padding=14, bgcolor=CARD, border_radius=18), ft.Text("Drop a PDF here or browse", size=21, weight=ft.FontWeight.BOLD, color=TEXT), ft.Text("Lecture notes, textbooks, and reviewer PDFs up to 50 MB", size=13, color=MUTED), ft.Button("Import PDF", icon=ft.Icons.ADD, on_click=on_open_pdf)], horizontal_alignment=ft.CrossAxisAlignment.CENTER, spacing=9), alignment=ft.Alignment(0, 0), padding=30, bgcolor="#F7FAFF", border_radius=22, border=ft.Border.all(1, ACCENT)),
+                    ft.Container(content=ft.Column([ft.Container(ft.Icon(ft.Icons.UPLOAD_FILE, size=32, color=ACCENT), padding=14, bgcolor=CARD, border_radius=18), ft.Text("Drop a PDF here or browse", size=21, weight=ft.FontWeight.BOLD, color=TEXT), ft.Text("Lecture notes, textbooks, and reviewer PDFs up to 50 MB", size=13, color=MUTED), ft.Button("Import PDF", icon=ft.Icons.ADD, on_click=on_open_pdf)], horizontal_alignment=ft.CrossAxisAlignment.CENTER, spacing=9), alignment=ft.Alignment(0, 0), padding=30, bgcolor="#FFF4EC", border_radius=22, border=ft.Border.all(1, ACCENT)),
                     ft.Text("Study tools", size=20, weight=ft.FontWeight.BOLD, color=TEXT),
                     ft.Row([ft.Container(ft.Column([ft.Icon(ft.Icons.SUMMARIZE, color=ACCENT), ft.Text("Summary", weight=ft.FontWeight.BOLD), ft.Text("Key ideas and sections", size=12, color=MUTED)], spacing=8), padding=18, bgcolor=SURFACE, border_radius=18, border=ft.Border.all(1, LINE), expand=True), ft.Container(ft.Column([ft.Icon(ft.Icons.STYLE, color=ACCENT), ft.Text("Flashcards", weight=ft.FontWeight.BOLD), ft.Text("Recall what matters", size=12, color=MUTED)], spacing=8), padding=18, bgcolor=SURFACE, border_radius=18, border=ft.Border.all(1, LINE), expand=True), ft.Container(ft.Column([ft.Icon(ft.Icons.QUIZ, color=ACCENT), ft.Text("Quiz · MCQ", weight=ft.FontWeight.BOLD), ft.Text("Test your understanding", size=12, color=MUTED)], spacing=8), padding=18, bgcolor=SURFACE, border_radius=18, border=ft.Border.all(1, LINE), expand=True)], spacing=12),
                 ], spacing=16, scroll=ft.ScrollMode.AUTO, expand=True)
@@ -740,7 +740,7 @@ def main(page: ft.Page) -> None:
         width=270,
         padding=16,
         border_radius=16,
-        bgcolor="#F8F9FB",
+        bgcolor="#FBF3EC",
         border=ft.Border.all(1, LINE),
     )
 
@@ -776,7 +776,7 @@ def main(page: ft.Page) -> None:
         ft.Container(
             content=top_bar,
             padding=ft.Padding.symmetric(horizontal=20, vertical=10),
-            bgcolor=SURFACE,
+            bgcolor="#FFF9F4",
         ),
         ft.Divider(height=1, color=LINE),
         main_content,
