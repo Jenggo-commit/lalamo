@@ -24,7 +24,8 @@ def main(page: ft.Page) -> None:
     init_db()
     page.title = "Lalamo"
     page.theme_mode = ft.ThemeMode.LIGHT
-    page.theme = ft.Theme(font_family="Roboto")
+    page.fonts = {"LalamoUI": "assets/SegoeUI.ttf"}
+    page.theme = ft.Theme(font_family="LalamoUI")
     page.bgcolor = BG
     page.padding = 0
     page.window_width = 1040
@@ -720,6 +721,7 @@ def main(page: ft.Page) -> None:
         ],
         spacing=10,
         vertical_alignment=ft.CrossAxisAlignment.CENTER,
+        wrap=True,
     )
 
     sidebar = ft.Container(
