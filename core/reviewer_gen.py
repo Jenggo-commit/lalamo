@@ -44,16 +44,22 @@ def _is_boilerplate(sent: str) -> bool:
         return True
     if re.search(r"^(part\s+[a-z]|[a-f]\d?\.?\s|term\s+definition|question\s+answer|core definitions)\b", lower):
         return True
+    if re.search(r"\b(main function|single-line comment|multi-line comment|semicolon)\b", lower) and len(sent.split()) > 28:
+        return True
     return False
 
 
 def _split_sentences(text: str) -> list[str]:
     raw = re.split(r"(?<=[.!?])\s+", text)
-    return [
-        s.strip()
-        for s in raw
-        if 35 < len(s.strip()) < 320 and not _is_boilerplate(s.strip())
-    ]
+    cleaned = []
+    for value in raw:
+        sentence = re.sub(r"[\x00-\x1f\x7f]", " ", value).strip(" •-\t")
+        sentence = re.sub(r"\s+", " ", sentence)
+        sentence = re.sub(r"^(?:[A-Z]\d?\.?\s+|Part\s+[A-F]\s*[—:-]\s*)", "", sentence, flags=re.I)
+        if 45 < len(sentence) < 360 and not _is_boilerplate(sentence):
+            if not re.search(r"\b(term|definition|meaning|question|answer)\s+(term|definition|meaning|question|answer)\b", sentence, re.I):
+                cleaned.append(sentence)
+    return cleaned
 
 
 def _dedupe_sentences(sentences: list[str]) -> list[str]:
@@ -143,7 +149,15 @@ def _generate_offline_nlp(text: str, max_items: int = 10) -> ReviewerData:
             selected.append(max(chunk, key=lambda item: item[0]))
     selected.sort(key=lambda item: item[1])
     top_summary_indices = [idx for _, idx, _ in selected[:summary_limit]]
-    summary = [sentences[i] for i in top_summary_indices]
+    summary = []
+    for index in top_summary_indices:
+        point = sentences[index]
+        # Present a clean study bullet, not a raw PDF line with layout debris.
+        point = re.sub(r"\s{2,}", " ", point).strip(" .")
+        if len(point) > 260:
+            point = point[:257].rsplit(" ", 1)[0] + "..."
+        if point and point not in summary:
+            summary.append(point + ("." if point[-1] not in ".!?" else ""))
     rng = random.Random()
     candidate_pool = list(scored)
     rng.shuffle(candidate_pool)
