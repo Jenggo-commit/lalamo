@@ -1,6 +1,6 @@
 [project]
 name = "lalamo"
-version = "1.17.0"
+version = "1.17.1"
 description = "Offline PDF-based reviewer for desktop and mobile"
 requires-python = ">=3.10"
 dependencies = [
@@ -19,7 +19,7 @@ quality = [
 
 [tool.flet.app]
 path = "."
-icon = "assets/logo.png"
+icon = "assets/icon.png"
 
 [tool.flet]
 project = "lalamo"

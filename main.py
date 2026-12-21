@@ -16,7 +16,7 @@ ACCENT = "#E8754A"
 TEXT = "#2B2522"
 MUTED = "#81736C"
 LINE = "#E8D9CE"
-APP_VERSION = "1.17.0"
+APP_VERSION = "1.17.1"
 RELEASES_API = "https://api.github.com/repos/Jenggo-commit/lalamo/releases/latest"
 
 
