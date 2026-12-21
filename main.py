@@ -24,6 +24,7 @@ def main(page: ft.Page) -> None:
     init_db()
     page.title = "Lalamo"
     page.theme_mode = ft.ThemeMode.LIGHT
+    page.theme = ft.Theme(font_family="Roboto")
     page.bgcolor = BG
     page.padding = 0
     page.window_width = 1040
