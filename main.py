@@ -28,6 +28,7 @@ def main(page: ft.Page) -> None:
     page.padding = 0
     page.window_width = 1040
     page.window_height = 740
+    page.set_allowed_device_orientations([ft.DeviceOrientation.PORTRAIT_UP])
 
     async def check_for_update() -> None:
         try:
@@ -743,18 +744,33 @@ def main(page: ft.Page) -> None:
         border=ft.Border.all(1, LINE),
     )
 
-    main_content = ft.Container(
-        content=ft.Row(
+    content_layout = ft.Row(
             [
                 sidebar,
                 ft.Container(content=study_area, expand=True, padding=10),
             ],
             spacing=16,
             expand=True,
-        ),
+        )
+    main_content = ft.Container(
+        content=content_layout,
         padding=ft.Padding.symmetric(horizontal=16, vertical=10),
         expand=True,
     )
+
+    def adapt_layout(event=None) -> None:
+        mobile = (page.width or 1000) < 700
+        if mobile:
+            sidebar.width = None
+            sidebar.height = 150
+            content_layout.direction = ft.Axis.VERTICAL
+            content_layout.spacing = 10
+        else:
+            sidebar.width = 270
+            sidebar.height = None
+            content_layout.direction = ft.Axis.HORIZONTAL
+            content_layout.spacing = 16
+        page.update()
 
     page.add(
         ft.Container(
@@ -765,6 +781,8 @@ def main(page: ft.Page) -> None:
         ft.Divider(height=1, color=LINE),
         main_content,
     )
+    page.on_resize = adapt_layout
+    adapt_layout()
     refresh_decks_list()
     render_study_area()
     page.run_task(check_for_update)
