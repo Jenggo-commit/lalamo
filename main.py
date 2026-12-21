@@ -29,7 +29,12 @@ def main(page: ft.Page) -> None:
     page.padding = 0
     page.window_width = 1040
     page.window_height = 740
-    page.set_allowed_device_orientations([ft.DeviceOrientation.PORTRAIT_UP])
+    async def lock_portrait() -> None:
+        try:
+            await page.set_allowed_device_orientations([ft.DeviceOrientation.PORTRAIT_UP])
+        except Exception:
+            # Desktop builds do not support mobile orientation APIs.
+            pass
 
     async def check_for_update() -> None:
         try:
@@ -787,6 +792,7 @@ def main(page: ft.Page) -> None:
     refresh_decks_list()
     render_study_area()
     page.run_task(check_for_update)
+    page.run_task(lock_portrait)
 
 
 if __name__ == "__main__":
