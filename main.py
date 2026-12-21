@@ -16,7 +16,7 @@ ACCENT = "#E8754A"
 TEXT = "#2B2522"
 MUTED = "#81736C"
 LINE = "#E8D9CE"
-APP_VERSION = "1.13.0"
+APP_VERSION = "1.16.0"
 RELEASES_API = "https://api.github.com/repos/Jenggo-commit/lalamo/releases/latest"
 
 
@@ -780,17 +780,11 @@ def main(page: ft.Page) -> None:
             content_layout.spacing = 16
         page.update()
 
-    page.add(ft.SafeArea(
-        content=ft.Column([
-            ft.Container(content=top_bar, padding=ft.Padding.symmetric(horizontal=20, vertical=10), bgcolor="#FFF9F4"),
-            ft.Divider(height=1, color=LINE),
-            main_content,
-        ], spacing=0, expand=True),
-        avoid_intrusions_top=True,
-        avoid_intrusions_bottom=True,
-        maintain_bottom_view_padding=True,
-        expand=True,
-    ))
+    page.add(
+        ft.Container(content=top_bar, padding=ft.Padding.symmetric(horizontal=20, vertical=14), bgcolor="#FFF9F4"),
+        ft.Divider(height=1, color=LINE),
+        main_content,
+    )
     page.on_resize = adapt_layout
     adapt_layout()
     refresh_decks_list()

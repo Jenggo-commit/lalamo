@@ -19,6 +19,7 @@ quality = [
 
 [tool.flet.app]
 path = "."
+icon = "assets/logo.png"
 
 [tool.flet]
 project = "lalamo"
