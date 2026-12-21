@@ -778,15 +778,17 @@ def main(page: ft.Page) -> None:
             content_layout.spacing = 16
         page.update()
 
-    page.add(
-        ft.Container(
-            content=top_bar,
-            padding=ft.Padding.symmetric(horizontal=20, vertical=10),
-            bgcolor="#FFF9F4",
-        ),
-        ft.Divider(height=1, color=LINE),
-        main_content,
-    )
+    page.add(ft.SafeArea(
+        content=ft.Column([
+            ft.Container(content=top_bar, padding=ft.Padding.symmetric(horizontal=20, vertical=10), bgcolor="#FFF9F4"),
+            ft.Divider(height=1, color=LINE),
+            main_content,
+        ], spacing=0, expand=True),
+        avoid_intrusions_top=True,
+        avoid_intrusions_bottom=True,
+        maintain_bottom_view_padding=True,
+        expand=True,
+    ))
     page.on_resize = adapt_layout
     adapt_layout()
     refresh_decks_list()
